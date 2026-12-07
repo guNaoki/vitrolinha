@@ -133,11 +133,10 @@ fn pick_session(manager: &SessionManager, source: Option<&str>, ignored: &[Strin
         };
         // A sessão "atual" do sistema, a menos que seja de um app ignorado: aí, a primeira que
         // não é (de preferência uma que esteja tocando).
-        if let Ok(current) = manager.GetCurrentSession() {
-            if !is_ignored(&current) {
+        if let Ok(current) = manager.GetCurrentSession()
+            && !is_ignored(&current) {
                 return Ok(current);
             }
-        }
         let mut fallback = None;
         for session in manager.GetSessions()? {
             if is_ignored(&session) {
@@ -289,11 +288,10 @@ pub fn control(state: &SharedState, what: Control) -> std::result::Result<(), St
 pub fn pause_if_playing(app: &AppHandle) {
     let state = app.state::<SharedState>();
     let playing = state.now.lock().unwrap().as_ref().is_some_and(|n| n.status == "playing");
-    if playing {
-        if let Err(e) = control(&state, Control::Pause) {
+    if playing
+        && let Err(e) = control(&state, Control::Pause) {
             eprintln!("[sleep] não foi possível pausar: {e}");
         }
-    }
 }
 
 /// Liga/desliga o modo aleatório da fonte atual.
@@ -618,7 +616,7 @@ fn run(app: &AppHandle) -> Result<()> {
             }
         };
 
-        if last.as_ref().map_or(true, |prev| next.differs_from(prev)) {
+        if last.as_ref().is_none_or(|prev| next.differs_from(prev)) {
             // O popup só aparece quando já havia um estado anterior (não na
             // primeira leitura) e há título para mostrar.
             let show_popup = !next.title.is_empty()
@@ -630,7 +628,7 @@ fn run(app: &AppHandle) -> Result<()> {
                     }
                 });
             // Faixa nova (inclui a primeira leitura): busca a letra / limpa a anterior.
-            let new_track = last.as_ref().map_or(true, |prev| !next.same_track(prev));
+            let new_track = last.as_ref().is_none_or(|prev| !next.same_track(prev));
             let for_lyrics = new_track.then(|| next.clone());
             last = Some(next.clone());
             publish(app, next);

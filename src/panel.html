@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="./themes/c2/tokens.css" />
     <link rel="stylesheet" href="./themes/c2/record.css" />
     <link rel="stylesheet" href="./themes/c2/panel.css" />
+    <link rel="stylesheet" href="./themes/c2/options.css" />
   </head>
   <body data-status="stopped">
     <!-- Palco de referência 1280×720, escalado por JS para qualquer janela. -->
@@ -148,10 +149,10 @@
       <ul class="shelf-grid" id="shelf-grid"></ul>
     </section>
     <!-- Opções: o menu da bandeja, com a cara do app (aberta pelo botão de menu da barra de cima) -->
-    <aside class="options" id="options" hidden aria-label="Opções">
+    <aside class="options" id="options" hidden aria-label="Rápido">
       <div class="options-sheet">
       <header class="options-head">
-        <h2>Opções</h2>
+        <h2>Rápido</h2>
         <button type="button" id="options-close" aria-label="Fechar" title="Fechar">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
@@ -161,8 +162,13 @@
     </aside>
     <!-- Barra de cima (fora do palco: fica no topo da janela, em qualquer escala) -->
     <div class="chrome" id="chrome">
-      <button type="button" id="btn-menu" aria-label="Opções" title="Opções (as mesmas do ícone da bandeja)" aria-pressed="false">
+      <!-- Abre a janela de configurações -->
+      <button type="button" id="btn-menu" aria-label="Configurações" title="Configurações (abre numa janela)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14" /></svg>
+      </button>
+      <!-- Gaveta rápida: timer para dormir e fonte de mídia -->
+      <button type="button" id="btn-quick" aria-label="Timer e fonte" title="Timer para dormir e fonte de mídia" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>
       </button>
       <button type="button" id="btn-min" aria-label="Minimizar painel" title="Minimizar painel">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" /></svg>

@@ -14,12 +14,16 @@ use tauri::{AppHandle, Emitter, Manager, Monitor, PhysicalPosition, PhysicalSize
 use crate::{fullscreen, settings};
 
 const LABEL: &str = "popup";
-/// Janela (lógica) = card 520×120 + margem de 30px para a sombra.
-const WIN_W: f64 = 676.0;
-const WIN_H: f64 = 180.0;
-const INSET: f64 = 30.0;
+/// Tamanho do popup em relação ao desenho original (card 616×120 + 30px de margem para a sombra).
+/// Tem que ser o mesmo `--s` do popup.css: o front encolhe o desenho todo por essa escala, então
+/// o espaçamento e as proporções ficam iguais.
+const SCALE: f64 = 0.8;
+/// Janela (lógica) = card + margem para a sombra.
+const WIN_W: f64 = 676.0 * SCALE;
+const WIN_H: f64 = 180.0 * SCALE;
+const INSET: f64 = 30.0 * SCALE;
 /// Distância do card até a borda da área de trabalho.
-const EDGE: f64 = 24.0;
+const EDGE: f64 = 24.0 * SCALE;
 
 /// Quanto tempo o aviso de uma tecla de trava fica na tela.
 const LOCK_MS: u64 = 1_800;

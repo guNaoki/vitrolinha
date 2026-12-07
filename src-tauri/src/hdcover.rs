@@ -54,11 +54,10 @@ pub fn apply(app: &AppHandle, np: &mut NowPlaying) {
     if !settings::hd_cover(app) {
         return;
     }
-    if let Some(hd) = app.state::<HdState>().hd.lock().unwrap().as_ref() {
-        if hd.key == key_of(np) {
+    if let Some(hd) = app.state::<HdState>().hd.lock().unwrap().as_ref()
+        && hd.key == key_of(np) {
             np.artwork_path = Some(hd.path.clone());
         }
-    }
 }
 
 /// Faixa nova: procura a capa grande, se a do player é pequena (ou não existe).

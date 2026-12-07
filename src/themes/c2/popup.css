@@ -12,6 +12,21 @@ body {
   cursor: default;
 }
 
+/* O desenho inteiro (card + margem da sombra = 676×180) é encolhido por --s; a janela do Rust
+   (popup.rs SCALE) tem o mesmo fator. */
+:root {
+  --s: 0.8;
+}
+.stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 676px;
+  height: 180px;
+  transform: scale(var(--s));
+  transform-origin: 0 0;
+}
+
 .card {
   position: absolute;
   left: 30px;
@@ -333,8 +348,8 @@ body[data-fx="strong"][data-status="playing"]:not([data-hidden]) .arm-art {
   transition: transform 1s linear;
 }
 .time {
-  font: 9px/1 var(--font-caps);
-  letter-spacing: 0.1em;
+  font: 12px/1 var(--font-caps); /* aparece a 80%: 12 px vira ~10 px na tela */
+  letter-spacing: 0.08em;
   color: var(--cream-dim);
   font-variant-numeric: tabular-nums;
 }
@@ -410,7 +425,7 @@ body[data-fx="strong"][data-status="playing"]:not([data-hidden]) .arm-art {
   position: absolute;
   right: 4px;
   bottom: 2px;
-  font: 700 9px/1 var(--font-body);
+  font: 700 11px/1 var(--font-body);
 }
 
 /* ---------- Aviso de tecla de trava (no lugar do card da faixa) ---------- */

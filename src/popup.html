@@ -10,6 +10,7 @@
   <!-- data-state: idle (invisível) → in → out. data-hidden: janela escondida (tudo pausado). -->
   <body data-status="stopped" data-state="idle" data-hidden>
     <!-- Card 616×120; a janela tem 30px de margem para a sombra. -->
+    <div class="stage">
     <div class="card" id="card" role="status" aria-live="polite">
       <!-- Disco de 300px, cortado no canto esquerdo (centro em 40,60) -->
       <div class="disc" aria-hidden="true">
@@ -95,6 +96,7 @@
         <strong id="lock-name">Caps Lock</strong>
         <span id="lock-state">desligado</span>
       </div>
+    </div>
     </div>
     <script type="module" src="./popup.ts"></script>
   </body>

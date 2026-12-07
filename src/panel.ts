@@ -23,6 +23,7 @@ import {
   togglePlayPause,
   toggleShuffle,
   cycleRepeat,
+  menuClick,
 } from "./lib/ipc";
 import { LyricsView, type Lyrics } from "./lib/lyrics";
 import { OptionsPanel } from "./lib/options";
@@ -320,13 +321,18 @@ function toast(text: string) {
   window.clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => (el.hidden = true), 5000);
 }
-/** Cartões: gera a imagem, salva em Imagens\Vitrolinha e copia para a área de transferência. */
+/** Cartões: gera a imagem, salva em Imagens\\Vitrolinha e copia para a área de transferência. */
 async function makeCard(button: HTMLButtonElement, build: () => Promise<ShareResult>) {
   button.disabled = true;
   try {
     const r = await build();
-    const where = r.path ? "salvo em Imagens\\Vitrolinha" : "não foi possível salvar o arquivo";
-    toast(r.copied ? `Cartão copiado e ${where}.` : `Cartão ${where}.`);
+    toast(
+      t(
+        r.path
+          ? r.copied ? "Cartão copiado e salvo em Imagens\\Vitrolinha." : "Cartão salvo em Imagens\\Vitrolinha."
+          : r.copied ? "Cartão copiado, mas não foi possível salvar o arquivo." : "Cartão: não foi possível salvar o arquivo.",
+      ),
+    );
   } catch (e) {
     console.warn(e);
     toast(t("Não foi possível gerar o cartão."));
@@ -341,8 +347,13 @@ shelfShareBtn.addEventListener("click", () => void makeCard(shelfShareBtn, () =>
 $("btn-shelf").addEventListener("click", () => shelf.toggle());
 
 /** Opções: o menu da bandeja desenhado aqui. Abrir uma fecha a outra (as duas cobrem a janela). */
-const options = new OptionsPanel($("options"), $("options-body"), $("btn-menu"), () => shelf.close());
-$("btn-menu").addEventListener("click", () => options.toggle());
+const options = new OptionsPanel($("options"), $("options-body"), $("btn-quick"), () => shelf.close());
+$("btn-quick").addEventListener("click", () => options.toggle());
+// O botão de menu abre a janela de configurações (as opções completas).
+$("btn-menu").addEventListener("click", () => {
+  options.close();
+  void menuClick("settings").catch((e) => console.warn(e));
+});
 $("btn-shelf").addEventListener("click", () => options.isOpen() && options.close());
 $("btn-lyrics").addEventListener("click", () => {
   lyricsHidden = !lyricsHidden;

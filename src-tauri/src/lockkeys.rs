@@ -39,11 +39,10 @@ unsafe extern "system" fn hook(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRE
         if let Some(idx) = KEYS.iter().position(|(vk, _)| *vk == info.vkCode) {
             match wparam.0 as u32 {
                 WM_KEYDOWN | WM_SYSKEYDOWN => {
-                    if !DOWN[idx].swap(true, Ordering::Relaxed) {
-                        if let Some(tx) = EVENTS.get() {
+                    if !DOWN[idx].swap(true, Ordering::Relaxed)
+                        && let Some(tx) = EVENTS.get() {
                             let _ = tx.send(idx);
                         }
-                    }
                 }
                 WM_KEYUP | WM_SYSKEYUP => DOWN[idx].store(false, Ordering::Relaxed),
                 _ => {}

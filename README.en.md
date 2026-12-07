@@ -31,7 +31,7 @@ the Windows language, or pick one in the tray menu).
 - **Taskbar visualizer** (optional): bars that dance with the sound, next to the tray, in the record's color
 - **Caps, Num and Scroll Lock alert** (optional, off by default)
 - System volume (small, in the top bar), media source filter (e.g. YouTube Music only), global shortcuts
-- Options grouped by function, in the panel's options screen (three-lines button) and in the tray menu
+- Options grouped by function, in a dedicated **settings window** (the panel's three-lines button, or tray → Settings…) and in the tray menu; the moon drawer on the panel keeps the sleep timer and media source at hand
 
 ## Install
 

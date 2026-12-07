@@ -150,10 +150,31 @@ pub fn set_panel_enabled(app: &AppHandle, on: bool) {
     apply_panel_visibility(app);
 }
 
+/// Webview escondido gasta menos memória: a Microsoft recomenda o nível "baixo" para webviews
+/// inativos (o WebView2 pode mandar parte da memória para o disco) e "normal" ao voltar.
+pub fn set_memory_low(win: &tauri::WebviewWindow, low: bool) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL, ICoreWebView2_19,
+    };
+    use windows::core::Interface;
+    let _ = win.with_webview(move |wv| {
+        // SAFETY: chamadas COM no thread principal, com o controlador que o Tauri acabou de entregar.
+        unsafe {
+            let level = if low { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW } else { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL };
+            if let Ok(core) = wv.controller().CoreWebView2()
+                && let Ok(core19) = core.cast::<ICoreWebView2_19>()
+            {
+                let _ = core19.SetMemoryUsageTargetLevel(level);
+            }
+        }
+    });
+}
+
 /// Mostra ou esconde conforme a configuração salva.
 pub fn apply_panel_visibility(app: &AppHandle) {
     let Some(win) = panel(app) else { return };
     if settings::panel_enabled(app) {
+        set_memory_low(&win, false); // antes de aparecer, para o primeiro quadro sair inteiro
         place_panel(app);
         let _ = win.unminimize(); // se estava minimizado, volta
         let _ = win.show();
@@ -162,6 +183,7 @@ pub fn apply_panel_visibility(app: &AppHandle) {
         // Avisa o front primeiro: animações e timers param antes de esconder.
         let _ = app.emit("panel-visible", false);
         let _ = win.hide();
+        set_memory_low(&win, true);
     }
 }
 

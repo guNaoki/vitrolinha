@@ -20,6 +20,7 @@ getrandom = "0.3" # PKCE do Discord (verificador aleatório)
 base64 = "0.21" # PKCE do Discord (base64 URL-safe)
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+webview2-com = "0.39" # memória baixa no WebView2 escondido (windows.rs); mesma versão que o Tauri já usa
 windows = { version = "0.62", features = [
   "Foundation",
   "Foundation_Collections",

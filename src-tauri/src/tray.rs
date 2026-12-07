@@ -24,6 +24,7 @@ const PREFIX_LANG: &str = "lang:";
 const PREFIX_ACCENT: &str = "accent:";
 const PREFIX_IGNORE: &str = "ignore:";
 const ID_LOCKKEYS: &str = "lockkeys";
+const ID_SETTINGS: &str = "settings";
 const ID_VIZ: &str = "viz";
 const PREFIX_VIZ_POS: &str = "viz-pos:";
 const ID_LYRICS: &str = "lyrics";
@@ -64,7 +65,7 @@ const ACCENT_PRESETS: [(&str, &str); 7] = [
     ("#9b7bff", "Violeta"),
     ("#ee6fa8", "Rosa"),
 ];
-const DURATIONS_MS: [u64; 4] = [2_000, 4_000, 6_000, 10_000];
+const DURATIONS_MS: [u64; 4] = [1_500, 2_500, 4_000, 6_000];
 
 pub fn init(app: &AppHandle) -> tauri::Result<()> {
     let menu = build_menu(app)?;
@@ -169,7 +170,14 @@ fn popup_menu(app: &AppHandle) -> tauri::Result<Submenu<tauri::Wry>> {
     let current_ms = settings::popup_duration_ms(app);
     let duration = Submenu::with_id(app, "popup-duration", tr(app, "Tempo na tela"), true)?;
     for ms in DURATIONS_MS {
-        let label = format!("{} s", ms / 1000);
+        // 2,5 s em português, 2.5 s em inglês; inteiros sem casa decimal.
+        let label = if ms % 1000 == 0 {
+            format!("{} s", ms / 1000)
+        } else if i18n::lang(app) == i18n::Lang::Pt {
+            format!("{},{} s", ms / 1000, ms % 1000 / 100)
+        } else {
+            format!("{}.{} s", ms / 1000, ms % 1000 / 100)
+        };
         duration.append(&check(app, &format!("{PREFIX_DURATION}{ms}"), &label, current_ms == ms)?)?;
     }
 
@@ -242,7 +250,7 @@ fn source_menu(app: &AppHandle) -> tauri::Result<Submenu<tauri::Wry>> {
 /// navegador com vídeos que toma o lugar do player principal).
 fn ignore_menu(app: &AppHandle) -> tauri::Result<Submenu<tauri::Wry>> {
     let ignored = media::ignored(app);
-    let menu = Submenu::with_id(app, "ignored", tr(app, "Ignorar apps (só valem com 'Todos os apps')"), true)?;
+    let menu = Submenu::with_id(app, "ignored", tr(app, "Ignorar apps (os marcados nunca aparecem)"), true)?;
     let mut listed: Vec<String> = Vec::new();
     // Os apps mais comuns aparecem sempre, mesmo fechados.
     for (part, name) in KNOWN_SOURCES {
@@ -387,7 +395,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let presence = CheckMenuItem::with_id(
         app,
         ID_PRESENCE,
-        &tr(app, if has_id { "Mostrar no Discord o que estou ouvindo" } else { "Mostrar no Discord o que estou ouvindo (configure o Discord antes)" }),
+        tr(app, if has_id { "Mostrar no Discord o que estou ouvindo" } else { "Mostrar no Discord o que estou ouvindo (configure o Discord antes)" }),
         has_id,
         settings::discord_presence(app),
         None::<&str>,
@@ -405,11 +413,14 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         settings::shortcuts_enabled(app),
     )?;
     let autostart = check(app, ID_AUTOSTART, &tr(app, "Iniciar com o Windows"), app.autolaunch().is_enabled().unwrap_or(false))?;
+    let settings_item = MenuItem::with_id(app, ID_SETTINGS, tr(app, "Configurações…"), true, None::<&str>)?;
     let logs = MenuItem::with_id(app, ID_LOGS, tr(app, "Abrir a pasta de logs (para relatar um problema)"), true, None::<&str>)?;
     let quit = MenuItem::with_id(app, ID_QUIT, tr(app, "Sair"), true, None::<&str>)?;
     Menu::with_items(
         app,
         &[
+            &settings_item,
+            &PredefinedMenuItem::separator(app)?,
             &source_menu(app)?,
             &ignore_menu(app)?,
             &popup_menu(app)?,
@@ -438,6 +449,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
 
 fn on_menu(app: &AppHandle, id: &str) {
     match id {
+        ID_SETTINGS => crate::settings_window::open(app),
         ID_POPUP => settings::set_popup_enabled(app, !settings::popup_enabled(app)),
         ID_POPUP_PLAY_PAUSE => settings::set_popup_on_play_pause(app, !settings::popup_on_play_pause(app)),
         ID_PANEL => windows::set_panel_enabled(app, !settings::panel_enabled(app)),
@@ -515,12 +527,11 @@ fn on_menu(app: &AppHandle, id: &str) {
                 settings::set_popup_duration_ms(app, ms);
             } else if let Some(rest) = id.strip_prefix(PREFIX_MONITOR) {
                 let mut parts = rest.splitn(3, ':');
-                if let (Some(x), Some(y), Some(name)) = (parts.next(), parts.next(), parts.next()) {
-                    if let (Ok(x), Ok(y)) = (x.parse(), y.parse()) {
+                if let (Some(x), Some(y), Some(name)) = (parts.next(), parts.next(), parts.next())
+                    && let (Ok(x), Ok(y)) = (x.parse(), y.parse()) {
                         let name = (!name.is_empty()).then(|| name.to_string());
                         windows::choose_monitor(app, &MonitorRef { name, x, y });
                     }
-                }
             }
         }
     }

@@ -88,10 +88,11 @@ fn run(app: AppHandle, generation: u64) {
             if shown {
                 if let Some(w) = &win {
                     let _ = w.hide();
+                    crate::windows::set_memory_low(w, true); // escondida por muito tempo: o navegador embutido encolhe
                 }
                 shown = false;
             }
-            thread::sleep(Duration::from_millis(400));
+            thread::sleep(Duration::from_millis(750)); // ocioso: sem pressa para voltar
             continue;
         }
 
@@ -108,6 +109,7 @@ fn run(app: AppHandle, generation: u64) {
             place(&app, w);
             let _ = w.set_always_on_top(true);
             if !shown {
+                crate::windows::set_memory_low(w, false);
                 let _ = w.show();
                 shown = true;
             }
@@ -339,7 +341,7 @@ impl Dsp {
     }
 
     fn push_silence(&mut self, n: usize) {
-        self.push(std::iter::repeat(0.0).take(n.min(FFT_N)));
+        self.push(std::iter::repeat_n(0.0, n.min(FFT_N)));
     }
 
     fn bands(&mut self) -> Vec<u8> {

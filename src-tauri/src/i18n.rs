@@ -122,7 +122,7 @@ const EN: &[(&str, &str)] = &[
     ("Dormir — pausa em {} min", "Sleep — pausing in {} min"),
     ("{} minutos", "{} minutes"),
     ("Cancelar o timer", "Cancel the timer"),
-    ("Ignorar apps (só valem com 'Todos os apps')", "Ignore apps (only with 'All apps')"),
+    ("Ignorar apps (os marcados nunca aparecem)", "Ignore apps (the ones marked never show)"),
     ("{} (fechado)", "{} (closed)"),
     ("Aviso das teclas Caps, Num e Scroll Lock", "Caps, Num and Scroll Lock alert"),
     ("Visualizador na barra de tarefas", "Taskbar visualizer"),
@@ -157,6 +157,8 @@ const EN: &[(&str, &str)] = &[
     ("Automático (idioma do Windows)", "Automatic (Windows language)"),
     ("Abrir a pasta de logs (para relatar um problema)", "Open the logs folder (to report a problem)"),
     ("Sair", "Quit"),
+    ("Configurações", "Settings"),
+    ("Configurações…", "Settings…"),
 ];
 
 #[cfg(test)]

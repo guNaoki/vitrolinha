@@ -141,14 +141,13 @@ fn fetch(title: &str, artist: &str, album: &str, duration_s: i64) -> Result<Opti
     let mut network_ok = false;
 
     // 1) casamento exato (precisa de álbum e duração)
-    if !album.is_empty() && duration_s > 0 {
-        if let Some(v) = get_json(&client, "/api/get", &[("track_name", title), ("artist_name", artist), ("album_name", album), ("duration", &dur)]) {
+    if !album.is_empty() && duration_s > 0
+        && let Some(v) = get_json(&client, "/api/get", &[("track_name", title), ("artist_name", artist), ("album_name", album), ("duration", &dur)]) {
             network_ok = true;
             if let Some(lines) = synced_lines(&v) {
                 return Ok(Some(lines));
             }
         }
-    }
     // 2) busca por título + artista, 3) busca livre pelo título limpo
     let searches: [Vec<(&str, &str)>; 2] = [
         vec![("track_name", clean.as_str()), ("artist_name", artist)],

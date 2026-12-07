@@ -1,0 +1,500 @@
+/* Janela de configurações — painel de aparelho de som.
+   Placas escuras com relevo discreto, interruptores de chave, teclas que afundam e faders; o
+   texto é limpo (fonte do sistema) e o destaque só aparece onde algo está ligado.
+   O conteúdo (DOM) vem de options.ts; os estilos base, de options.css. */
+:root {
+  --ui: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --hair: rgba(255, 240, 210, 0.07); /* linha fina entre linhas */
+  --plate: #17120d; /* placa */
+  --plate-hi: #1e1812;
+  --well: #090604; /* fundo rebaixado (trilhos, teclas apertadas) */
+  --bevel: inset 0 1px 0 rgba(255, 240, 210, 0.07);
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 80% 40% at 50% -8%, color-mix(in srgb, var(--amber) calc(var(--glow, 0.25) * 16%), rgba(255, 230, 180, 0.07)), transparent 70%),
+    #110d09;
+  color: var(--cream);
+  font: 14px/1.4 var(--ui);
+  user-select: none;
+  cursor: default;
+}
+
+/* Sem grão: aqui se lê texto. */
+.grain {
+  display: none;
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  height: 100%;
+}
+
+/* ---------- Lista de seções: a "frente" do aparelho ---------- */
+.nav {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 12px 20px;
+  background: linear-gradient(#0f0b08, #0b0806);
+  border-right: 1px solid #000;
+  box-shadow: inset -1px 0 0 rgba(255, 240, 210, 0.05);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+/* Nome "gravado" na placa. */
+.brand {
+  margin: 2px 12px 22px;
+  font: 13px/1 var(--font-caps);
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: #5b4d3a;
+  text-shadow:
+    0 1px 0 rgba(255, 240, 210, 0.09),
+    0 -1px 0 rgba(0, 0, 0, 0.7);
+}
+.nav-list {
+  display: grid;
+  gap: 2px;
+}
+.nav-item {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 12px 10px 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--cream-dim);
+  font: 14px/1.2 var(--ui);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+.nav-item:hover {
+  background: rgba(255, 240, 210, 0.04);
+  color: var(--cream);
+}
+.nav-item[data-current] {
+  background: rgba(255, 240, 210, 0.07);
+  color: var(--cream);
+}
+/* Luzinha da seção aberta. */
+.nav-item[data-current]::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--amber);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--amber) 70%, transparent);
+}
+.nav-item:focus-visible {
+  outline: 2px solid var(--cream);
+  outline-offset: -2px;
+}
+.nav-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+}
+.nav-icon svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.nav-item[data-current] .nav-icon {
+  color: var(--amber);
+}
+
+/* ---------- Página ---------- */
+.page {
+  box-sizing: border-box;
+  height: 100%;
+  overflow-y: auto;
+  padding: 28px 40px 56px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 240, 210, 0.2) transparent;
+}
+.page > * {
+  max-width: 640px;
+}
+.page-head {
+  margin-bottom: 24px;
+}
+.page-head h1 {
+  margin: 0;
+  font: 400 30px/1.1 var(--font-body);
+  color: var(--cream);
+}
+.page-head p {
+  margin: 6px 0 0;
+  font: 13px/1.4 var(--ui);
+  color: var(--cream-dim);
+}
+.page-head p:empty {
+  display: none;
+}
+
+/* Bloco de opções: título pequeno por fora, uma placa só por dentro, linhas separadas por fio. */
+.page > .opt-group {
+  margin: 0 0 24px;
+}
+.page > .opt-group > .opt-title {
+  display: grid;
+  gap: 3px;
+  margin: 0 0 8px 4px;
+}
+.page > .opt-group > .opt-title h3 {
+  font: 11px/1.2 var(--font-caps);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--cream-dim);
+}
+.page .opt-hint {
+  display: block;
+  font: 12.5px/1.4 var(--ui);
+  font-style: normal;
+  color: var(--cream-dim);
+}
+.page .opt-surface,
+.page > .opt-toggles,
+.page > .opt-actions {
+  border: 1px solid #060403;
+  border-radius: 12px;
+  background: linear-gradient(var(--plate-hi), var(--plate));
+  box-shadow:
+    var(--bevel),
+    0 1px 0 rgba(255, 240, 210, 0.04),
+    0 8px 18px rgba(0, 0, 0, 0.3);
+}
+.page > .opt-toggles,
+.page > .opt-actions {
+  margin: 0 0 24px;
+  padding: 0 16px;
+}
+/* Dentro da placa, as linhas se empilham com um fio entre elas. */
+.page .opt-surface > :not(.opt-group):not(.opt-toggles):not(.opt-actions) {
+  padding: 16px;
+}
+.page .opt-surface > * + * {
+  border-top: 1px solid var(--hair);
+}
+.page .opt-surface .opt-group {
+  margin: 0;
+  padding: 16px;
+  border-left: 0;
+}
+.page .opt-surface .opt-group .opt-surface {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.page .opt-surface .opt-group .opt-surface > * {
+  padding: 0;
+}
+.page .opt-surface .opt-group .opt-title {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 12px;
+}
+.page .opt-surface .opt-group .opt-title h3 {
+  font: 500 14px/1.3 var(--ui);
+  color: var(--cream);
+}
+.page .opt-surface .opt-toggles {
+  padding: 0 16px;
+}
+
+/* Linha com interruptor: nome e explicação à esquerda, chave à direita. */
+.page .opt-toggle {
+  padding: 12px 0;
+  font: 14px/1.35 var(--ui);
+  border-bottom-color: var(--hair);
+}
+.page .opt-toggle:hover .opt-label {
+  color: #fff;
+}
+.page .opt-action {
+  width: 100%;
+  padding: 12px 0;
+  font: 14px/1.3 var(--ui);
+  color: var(--cream);
+}
+.page .opt-action + .opt-action {
+  border-top: 1px solid var(--hair);
+}
+.page .opt-action:hover:not(:disabled) {
+  color: var(--amber);
+}
+.page .opt-actions {
+  gap: 0;
+  margin-bottom: 0;
+}
+/* Ação com consequência (Sair): num bloco à parte, com espaço em volta. */
+.page > .opt-actions.opt-apart {
+  margin-top: 40px;
+}
+.page .opt-apart .opt-action {
+  color: var(--cream-dim);
+}
+
+/* Interruptor de chave: trilho rebaixado, botão metálico; ligado, o trilho acende. */
+.page .opt-switch {
+  width: 44px;
+  height: 24px;
+  border: 1px solid #7a6c54; /* contorno visível (WCAG 1.4.11: 3:1 contra a placa) */
+  background: var(--well);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.85),
+    0 1px 0 rgba(255, 240, 210, 0.08);
+  transition:
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.page .opt-switch::after {
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  background: linear-gradient(#f4e9cc, #b3a07a);
+  box-shadow:
+    0 2px 3px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+.page .opt-toggle[aria-checked="true"] .opt-switch {
+  background: color-mix(in srgb, var(--amber) 62%, var(--well));
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.55),
+    0 0 12px color-mix(in srgb, var(--amber) 38%, transparent);
+}
+.page .opt-toggle[aria-checked="true"] .opt-switch::after {
+  transform: translateX(20px);
+  background: linear-gradient(#f4e9cc, #b3a07a);
+}
+
+/* Teclas de pressão: levantadas; a escolhida afunda e acende uma linha embaixo. */
+.page .opt-chips {
+  gap: 8px;
+}
+.page .chip {
+  padding: 8px 16px;
+  border: 1px solid #060403;
+  border-radius: 8px;
+  background: linear-gradient(#2d251b, #211a13);
+  color: var(--cream);
+  font: 13.5px/1.2 var(--ui);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 210, 0.12),
+    0 2px 0 #070504,
+    0 3px 6px rgba(0, 0, 0, 0.45);
+  transition:
+    transform 0.08s ease,
+    box-shadow 0.08s ease,
+    background-color 0.15s ease;
+}
+.page .chip:hover:not(:disabled) {
+  border-color: #060403;
+  background: linear-gradient(#352c21, #261e16);
+}
+.page .chip:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+.page .chip[aria-pressed="true"] {
+  transform: translateY(2px);
+  border-color: #060403;
+  background: #110d09;
+  color: var(--amber);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.8),
+    inset 0 -2px 0 var(--amber),
+    0 1px 0 rgba(255, 240, 210, 0.06);
+}
+.page .chip:disabled {
+  opacity: 0.35;
+}
+.page .chip:focus-visible,
+.page .opt-toggle:focus-visible,
+.page .opt-action:focus-visible {
+  outline: 2px solid var(--cream);
+  outline-offset: 2px;
+}
+
+/* Cor de destaque */
+.page .swatch {
+  width: 28px;
+  height: 28px;
+  box-shadow:
+    inset 0 0 0 2px rgba(9, 6, 4, 0.6),
+    0 2px 4px rgba(0, 0, 0, 0.5);
+}
+.page .wheel-box {
+  box-shadow:
+    0 0 0 3px #0a0705,
+    0 0 0 4px rgba(255, 240, 210, 0.1),
+    0 6px 16px rgba(0, 0, 0, 0.5);
+}
+
+/* Faders (brilho do fundo, granulado): trilho rebaixado e botão metálico. */
+.page .opt-slider {
+  font: 13.5px/1.3 var(--ui);
+}
+.page .opt-slider output {
+  font: 12.5px/1 var(--ui);
+  font-style: normal;
+}
+.page .opt-slider input {
+  appearance: none;
+  height: 24px;
+  margin: 0;
+  background: transparent;
+}
+.page .opt-slider input::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--well);
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.9),
+    0 1px 0 rgba(255, 240, 210, 0.08);
+}
+.page .opt-slider input::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 22px;
+  margin-top: -8px;
+  border-radius: 4px;
+  border: 1px solid #050302;
+  background:
+    linear-gradient(90deg, transparent 5px, rgba(0, 0, 0, 0.45) 5px 7px, transparent 7px),
+    linear-gradient(#f1e5c6, #a8956f);
+  box-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+/* Onde aparece: a "tela" como um monitor de verdade, com as teclinhas dos lugares. */
+.page .opt-place {
+  width: 220px;
+  height: 130px;
+  border: 5px solid #0a0705;
+  border-radius: 10px;
+  background: linear-gradient(#241d15, #17120d);
+  box-shadow:
+    0 0 0 1px rgba(255, 240, 210, 0.1),
+    inset 0 2px 8px rgba(0, 0, 0, 0.6),
+    0 4px 10px rgba(0, 0, 0, 0.4);
+}
+.page .opt-place-bar {
+  height: 58px;
+}
+.page .opt-place-bar::after {
+  background: rgba(255, 240, 210, 0.07);
+}
+.page .place-dot {
+  border: 1px solid #060403;
+  background: linear-gradient(#7a6c54, #5e5240); /* 3:1 contra a "tela" (WCAG 1.4.11) */
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 210, 0.14),
+    0 1px 0 #060403;
+}
+.page .place-dot[aria-pressed="true"] {
+  background: var(--amber);
+  border-color: #060403;
+}
+.page .opt-place-name {
+  font: 12.5px/1.3 var(--ui);
+  font-style: normal;
+}
+
+@media (max-width: 760px) {
+  .shell {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+  .nav {
+    padding: 20px 8px;
+  }
+  .brand,
+  .nav-title {
+    display: none;
+  }
+  .nav-item {
+    justify-content: center;
+    padding: 10px;
+  }
+  .nav-item[data-current]::before {
+    left: 1px;
+  }
+  .page {
+    padding: 24px 20px 40px;
+  }
+}
+
+/* Movimento reduzido (Configurações → Acessibilidade → Efeitos de animação): sem deslizes nem afundar. */
+@media (prefers-reduced-motion: reduce) {
+  .nav-item,
+  .page .opt-switch,
+  .page .chip {
+    transition: none;
+  }
+  .page .chip:active:not(:disabled),
+  .page .chip[aria-pressed="true"] {
+    transform: none;
+  }
+}
+
+/* Alto contraste do Windows: cores do sistema, bordas visíveis e o estado nunca depende só de cor. */
+@media (forced-colors: active) {
+  .nav-item[data-current] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .nav-item[data-current]::before {
+    background: Highlight;
+    box-shadow: none;
+  }
+  .page .opt-surface,
+  .page > .opt-toggles,
+  .page > .opt-actions,
+  .page .chip,
+  .page .opt-switch,
+  .page .opt-place,
+  .page .place-dot {
+    border: 1px solid CanvasText;
+    box-shadow: none;
+    background: Canvas;
+  }
+  .page .chip[aria-pressed="true"],
+  .page .place-dot[aria-pressed="true"] {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+  .page .opt-toggle[aria-checked="true"] .opt-switch {
+    background: Highlight;
+  }
+  .page .opt-switch::after {
+    background: ButtonText;
+    box-shadow: none;
+  }
+}

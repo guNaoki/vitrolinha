@@ -19,6 +19,9 @@ type Check = Extract<MenuEntry, { kind: "check" }>;
 type Item = Extract<MenuEntry, { kind: "item" }>;
 type Real = Exclude<MenuEntry, { kind: "separator" }>;
 
+/** Item do menu da bandeja que abre a janela de configurações: não é uma opção, fica fora das seções. */
+export const SETTINGS_ID = "settings";
+
 /** Seções por função, na ordem de uso. `ids` são os ids do menu (ver tray.rs). */
 const SECTIONS: { id: string; title: string; ids: string[] }[] = [
   { id: "play", title: "Reprodução", ids: ["sources", "ignored", "sleep"] },
@@ -35,121 +38,35 @@ function splitHint(label: string): [string, string] {
   return m && m[1] ? [m[1], m[2]] : [label, ""];
 }
 
-export class OptionsPanel {
-  private open = false;
-  private openSection = SECTIONS[0].id;
+export type SectionData = { id: string; title: string; entries: Real[] };
 
-  constructor(
-    private readonly root: HTMLElement,
-    private readonly body: HTMLElement,
-    private readonly button: HTMLElement,
-    private readonly onOpen: () => void,
-  ) {
-    addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && this.open) this.close();
-    });
-    root.querySelector("#options-close")?.addEventListener("click", () => this.close());
-    // Clicar fora (no fundo da janela) fecha.
-    root.addEventListener("pointerdown", (e) => {
-      if (e.target === root) this.close();
-    });
+/** Agrupa o menu (vindo do Rust) nas seções por função; o que não tem seção vai para "Outros". */
+export function sectionsOf(model: MenuEntry[]): SectionData[] {
+  // Grupo que só tem grupos dentro (ex.: Vinil → Rotação, Som) é desfeito: cada um vai para a
+  // seção certa.
+  const flat = model.flatMap((e) => (e.kind === "sub" && e.children.every((c) => c.kind === "sub") ? e.children : [e]));
+  const byId = new Map<string, Real>();
+  for (const e of flat) if (e.kind !== "separator" && e.id !== SETTINGS_ID) byId.set(e.id, e);
+
+  const used = new Set<string>();
+  const out: SectionData[] = [];
+  for (const s of SECTIONS) {
+    const entries = s.ids.map((id) => byId.get(id)).filter((e): e is Real => !!e);
+    entries.forEach((e) => used.add(e.id));
+    if (entries.length) out.push({ id: s.id, title: t(s.title), entries });
   }
+  // Opção nova que ainda não tem seção não some: vai para "Outros".
+  const rest = [...byId.values()].filter((e) => !used.has(e.id));
+  if (rest.length) out.push({ id: "other", title: t("Outros"), entries: rest });
+  return out;
+}
 
-  isOpen() {
-    return this.open;
-  }
+/** Desenha as opções (interruptores, botões marcáveis, cor, sliders). Cada clique volta por `click`. */
+export class OptionsKit {
+  constructor(private readonly click: (id: string) => void | Promise<void>) {}
 
-  toggle() {
-    if (this.open) this.close();
-    else void this.show();
-  }
-
-  async show() {
-    this.onOpen();
-    await this.refresh();
-    this.root.hidden = false;
-    void this.root.offsetWidth; // fixa o estado inicial para a transição rodar
-    this.root.classList.add("show");
-    this.button.setAttribute("aria-pressed", "true");
-    this.open = true;
-  }
-
-  close() {
-    this.open = false;
-    this.root.classList.remove("show");
-    this.button.setAttribute("aria-pressed", "false");
-    window.setTimeout(() => {
-      if (!this.open) {
-        this.root.hidden = true;
-        this.body.replaceChildren();
-      }
-    }, 320);
-  }
-
-  /** Busca o estado atual e redesenha, mantendo a rolagem onde estava. */
-  async refresh() {
-    const model = await getMenu().catch(() => [] as MenuEntry[]);
-    const top = this.root.scrollTop;
-    this.body.replaceChildren(...this.render(model));
-    this.root.scrollTop = top;
-  }
-
-  private async click(id: string) {
-    await menuClick(id).catch((e) => console.warn(e));
-    if (this.open) await this.refresh(); // reflete o novo estado nas marcas
-  }
-
-  // ---- seções
-
-  private render(model: MenuEntry[]): HTMLElement[] {
-    // Grupo que só tem grupos dentro (ex.: Vinil → Rotação, Som) é desfeito: cada um vai para a
-    // seção certa.
-    const flat = model.flatMap((e) => (e.kind === "sub" && e.children.every((c) => c.kind === "sub") ? e.children : [e]));
-    const byId = new Map<string, Real>();
-    for (const e of flat) if (e.kind !== "separator") byId.set(e.id, e);
-
-    const used = new Set<string>();
-    const out: HTMLElement[] = [];
-    for (const s of SECTIONS) {
-      const entries = s.ids.map((id) => byId.get(id)).filter((e): e is Real => !!e);
-      entries.forEach((e) => used.add(e.id));
-      if (entries.length) out.push(this.section(s.id, t(s.title), entries));
-    }
-    // Opção nova que ainda não tem seção não some: vai para "Outros".
-    const rest = [...byId.values()].filter((e) => !used.has(e.id));
-    if (rest.length) out.push(this.section("other", t("Outros"), rest));
-    return out;
-  }
-
-  private section(id: string, title: string, entries: MenuEntry[]): HTMLElement {
-    const open = this.openSection === id;
-    const box = el("section", "opt-section");
-    box.toggleAttribute("data-open", open);
-
-    const head = el("button", "opt-head") as HTMLButtonElement;
-    head.type = "button";
-    head.setAttribute("aria-expanded", String(open));
-    head.append(text("span", "opt-head-title", title), text("span", "opt-head-sum", this.summary(entries)), el("i", "opt-chevron"));
-    head.addEventListener("click", () => {
-      // Uma seção aberta por vez: menos coisa na tela de cada vez.
-      this.openSection = this.openSection === id ? "" : id;
-      this.body.querySelectorAll<HTMLElement>(".opt-section").forEach((s) => {
-        const on = s === box && this.openSection === id;
-        s.toggleAttribute("data-open", on);
-        s.querySelector(".opt-head")?.setAttribute("aria-expanded", String(on));
-      });
-    });
-
-    const inner = el("div", "opt-body-inner");
-    inner.append(...this.entries(entries));
-    const wrap = el("div", "opt-body");
-    wrap.append(inner);
-    box.append(head, wrap);
-    return box;
-  }
-
-  /** O que aparece no título da seção fechada: os valores escolhidos, ou quantas opções estão ligadas. */
-  private summary(entries: MenuEntry[]): string {
+  /** O que aparece junto do título da seção: os valores escolhidos, ou quantas opções estão ligadas. */
+  summary(entries: MenuEntry[]): string {
     const values: string[] = [];
     let on = 0;
     let toggles = 0;
@@ -171,9 +88,7 @@ export class OptionsPanel {
     return values.slice(0, 3).join(" · ");
   }
 
-  // ---- conteúdo
-
-  private entries(list: MenuEntry[]): HTMLElement[] {
+  entries(list: MenuEntry[]): HTMLElement[] {
     const out: HTMLElement[] = [];
     let toggles: HTMLElement | null = null; // interruptores seguidos formam um bloco só
     let actions: HTMLElement | null = null;
@@ -185,6 +100,13 @@ export class OptionsPanel {
         out.push(this.group(e));
         toggles = null;
       } else if (e.kind === "item") {
+        // "Sair" fica sozinho, afastado das ações comuns (NN/g: separar o que tem consequência do que é inofensivo).
+        if (e.id === "quit") {
+          out.push(el("div", "opt-actions opt-apart"));
+          out[out.length - 1].append(this.action(e));
+          actions = null;
+          continue;
+        }
         actions ??= out[out.push(el("div", "opt-actions")) - 1];
         actions.append(this.action(e));
       }
@@ -200,19 +122,26 @@ export class OptionsPanel {
     if (hint) head.append(text("span", "opt-hint", hint));
     box.append(head);
 
-    const kids = g.children;
+    // O conteúdo vai numa "superfície" (uma placa só, com as linhas dentro); o título fica fora.
+    const surface = el("div", "opt-surface");
+    box.append(surface);
+
+    // Separadores só importam ao menu da bandeja: aqui o que decide o desenho é o tipo das linhas.
+    const kids = g.children.filter((c) => c.kind !== "separator");
     if (g.id === "accent") {
-      box.append(this.palette(kids as Check[]));
+      surface.append(this.palette(kids as Check[]));
+    } else if ((g.id === "popup-position" || g.id === "viz-position") && kids.every((c) => c.kind === "check")) {
+      surface.append(this.placement(kids as Check[], g.id === "popup-position" ? "screen" : "bar"));
     } else if (kids.length && kids.every((c) => c.kind === "check")) {
       // Escolha entre poucas opções: botões marcáveis.
-      box.append(this.chips((kids as Check[]).map((c) => this.chip(c.label, c.checked, c.enabled, c.id))));
+      surface.append(this.chips((kids as Check[]).map((c) => this.chip(c.label, c.checked, c.enabled, c.id))));
     } else if (kids.length && kids.every((c) => c.kind === "item")) {
-      box.append(this.chips((kids as Item[]).map((c) => this.chip(c.label, false, c.enabled, c.id))));
+      surface.append(this.chips((kids as Item[]).map((c) => this.chip(c.label, false, c.enabled, c.id))));
     } else {
       // Misto: interruptores e ações primeiro, grupos menores depois.
       const order = { check: 0, item: 1, sub: 2, separator: 3 } as const;
       const sorted = [...kids].sort((a, b) => order[a.kind] - order[b.kind]);
-      box.append(...this.entries(sorted));
+      surface.append(...this.entries(sorted));
     }
     return box;
   }
@@ -281,6 +210,31 @@ export class OptionsPanel {
     return box;
   }
 
+  /**
+   * Onde o aviso aparece: um desenho da tela (ou da barra de tarefas) com um ponto por lugar; o
+   * ponto marcado é o escolhido. O nome do lugar fica na dica de cada ponto.
+   */
+  private placement(kids: Check[], kind: "screen" | "bar"): HTMLElement {
+    const box = el("div", `opt-place opt-place-${kind}`);
+    box.setAttribute("role", "group");
+    for (const c of kids) {
+      const where = c.id.slice(c.id.lastIndexOf(":") + 1); // "top-left", "center", "right"…
+      const b = el("button", "place-dot") as HTMLButtonElement;
+      b.type = "button";
+      b.dataset.where = where;
+      b.title = splitHint(c.label)[0];
+      b.setAttribute("aria-label", b.title);
+      b.setAttribute("aria-pressed", String(c.checked));
+      b.disabled = !c.enabled;
+      b.addEventListener("click", () => void this.click(c.id));
+      box.append(b);
+    }
+    const name = kids.find((c) => c.checked);
+    const wrap = el("div", "opt-place-wrap");
+    wrap.append(box, text("span", "opt-place-name", name ? splitHint(name.label)[0] : ""));
+    return wrap;
+  }
+
   private chips(items: HTMLElement[]): HTMLElement {
     const row = el("div", "opt-chips");
     row.append(...items);
@@ -317,6 +271,86 @@ export class OptionsPanel {
     b.disabled = !i.enabled;
     b.addEventListener("click", () => void this.click(i.id));
     return b;
+  }
+}
+
+/** O que a gaveta do painel mostra: só o que se usa na hora (o resto fica na janela de configurações). */
+const QUICK_IDS = ["sleep", "sources"];
+
+/**
+ * Gaveta "Rápido" do painel: timer para dormir e fonte de mídia, sem sair da música. As demais
+ * opções ficam na janela de configurações (settings.ts), que o botão de menu do painel abre.
+ */
+export class OptionsPanel {
+  private readonly kit = new OptionsKit((id) => this.click(id));
+  private open = false;
+
+  constructor(
+    private readonly root: HTMLElement,
+    private readonly body: HTMLElement,
+    private readonly button: HTMLElement,
+    private readonly onOpen: () => void,
+  ) {
+    addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && this.open) this.close();
+    });
+    root.querySelector("#options-close")?.addEventListener("click", () => this.close());
+    // Clicar fora (no fundo da janela) fecha.
+    root.addEventListener("pointerdown", (e) => {
+      if (e.target === root) this.close();
+    });
+  }
+
+  isOpen() {
+    return this.open;
+  }
+
+  toggle() {
+    if (this.open) this.close();
+    else void this.show();
+  }
+
+  async show() {
+    this.onOpen();
+    await this.refresh();
+    this.root.hidden = false;
+    void this.root.offsetWidth; // fixa o estado inicial para a transição rodar
+    this.root.classList.add("show");
+    this.button.setAttribute("aria-pressed", "true");
+    this.open = true;
+  }
+
+  close() {
+    this.open = false;
+    this.root.classList.remove("show");
+    this.button.setAttribute("aria-pressed", "false");
+    window.setTimeout(() => {
+      if (!this.open) {
+        this.root.hidden = true;
+        this.body.replaceChildren();
+      }
+    }, 320);
+  }
+
+  /** Busca o estado atual e redesenha, mantendo a rolagem onde estava. */
+  async refresh() {
+    const model = await getMenu().catch(() => [] as MenuEntry[]);
+    const top = this.root.scrollTop;
+    const all = sectionsOf(model).flatMap((s) => s.entries);
+    const cards = QUICK_IDS.map((id) => all.find((e) => e.id === id))
+      .filter((e): e is Real => !!e)
+      .map((e) => {
+        const card = el("div", "opt-quick");
+        card.append(...this.kit.entries([e]));
+        return card;
+      });
+    this.body.replaceChildren(...cards);
+    this.root.scrollTop = top;
+  }
+
+  private async click(id: string) {
+    await menuClick(id).catch((e) => console.warn(e));
+    if (this.open) await this.refresh(); // reflete o novo estado nas marcas
   }
 }
 

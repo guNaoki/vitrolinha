@@ -12,6 +12,7 @@ mod lyrics;
 mod media;
 mod popup;
 mod settings;
+mod settings_window;
 mod shortcuts;
 mod tray;
 mod i18n;

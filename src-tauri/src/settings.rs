@@ -327,9 +327,9 @@ pub fn set_popup_enabled(app: &AppHandle, on: bool) {
     set(app, "popupEnabled", json!(on));
 }
 
-/// Quanto tempo o popup fica na tela (ms). Padrão 4000.
+/// Quanto tempo o popup fica na tela (ms). Padrão 2500.
 pub fn popup_duration_ms(app: &AppHandle) -> u64 {
-    get::<u64>(app, "popupDurationMs").unwrap_or(4_000).clamp(1_000, 30_000)
+    get::<u64>(app, "popupDurationMs").unwrap_or(2_500).clamp(1_000, 30_000)
 }
 
 /// "bottom-center" (padrão), "top-left", "bottom-right"… Escolhida pelo menu da bandeja.

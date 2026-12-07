@@ -442,11 +442,10 @@ impl<'a> Session<'a> {
                 }
             }
             "SPEAKING_START" | "SPEAKING_STOP" => {
-                if let Some(id) = data["user_id"].as_str() {
-                    if let Some(m) = self.voice.members.iter_mut().find(|m| m.id == id) {
+                if let Some(id) = data["user_id"].as_str()
+                    && let Some(m) = self.voice.members.iter_mut().find(|m| m.id == id) {
                         m.speaking = evt == "SPEAKING_START";
                     }
-                }
             }
             _ => {}
         }

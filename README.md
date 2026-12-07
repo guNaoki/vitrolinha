@@ -31,7 +31,7 @@ Tauri 2 (Rust) + TypeScript/CSS puro + Vite.
 - **Aviso de Caps, Num e Scroll Lock** (opcional, desligado por padrão)
 - Volume do sistema (pequeno, na barra de cima), filtro de fonte de mídia (ex.: só YouTube Music), atalhos globais
 - Interface em **português e inglês** (segue o idioma do Windows ou escolha no menu)
-- Opções organizadas por função, na tela de opções do painel (botão de três linhas) e no menu da bandeja
+- Opções organizadas por função, numa **janela de configurações** própria (botão de três linhas do painel, ou bandeja → Configurações…) e no menu da bandeja; a gaveta da lua, no painel, deixa à mão o timer para dormir e a fonte de mídia
 
 ## Instalar
 

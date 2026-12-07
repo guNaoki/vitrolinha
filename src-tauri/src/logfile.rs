@@ -101,12 +101,11 @@ fn drain<R: Read>(reader: R, dir: &Path, mut file: File) {
                 if file.write_all(line.as_bytes()).is_ok() {
                     written += line.len() as u64;
                 }
-                if written > MAX_BYTES {
-                    if let Some(next) = open_log(dir) {
+                if written > MAX_BYTES
+                    && let Some(next) = open_log(dir) {
                         file = next;
                         written = 0;
                     }
-                }
             }
             Err(_) => std::thread::sleep(Duration::from_millis(200)),
         }

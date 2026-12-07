@@ -136,7 +136,10 @@ fn shrink(bytes: &[u8], target: u32) -> Result<Vec<u8>> {
 }
 
 /// JPEG reduzido + cor de destaque, calculada nos mesmos pixels (sem decodificar de novo).
-fn encode_cover(props: &Props) -> Result<Option<(Vec<u8>, Option<String>, u32)>> {
+/// Capa pronta: JPEG, cor de destaque (se achou) e lado da imagem em pixels.
+type EncodedCover = (Vec<u8>, Option<String>, u32);
+
+fn encode_cover(props: &Props) -> Result<Option<EncodedCover>> {
     let Ok(thumb) = props.Thumbnail() else {
         return Ok(None); // sem thumbnail
     };
