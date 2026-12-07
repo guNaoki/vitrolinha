@@ -125,7 +125,9 @@ Ao mudar as dependências (`Cargo.lock` ou `package-lock.json`), regenere os avi
 
 [MIT](LICENSE). As licenças das dependências e das fontes estão em
 [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt), que também vai dentro do instalador.
-Não é afiliada ao Discord, à Apple (iTunes) nem ao lrclib.
+Não é afiliada ao Discord, à Apple (iTunes), ao lrclib, ao Spotify nem ao YouTube Music. As marcas do Spotify e do
+YouTube Music que aparecem nas configurações são desenhos simplificados, usados só para identificar a fonte de
+mídia; os nomes e logotipos pertencem aos seus donos.
 
 ## Privacidade
 

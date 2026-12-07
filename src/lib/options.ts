@@ -13,6 +13,7 @@ import { previewAccent } from "./accent";
 import { ColorWheel } from "./wheel";
 import { getLook, setLook } from "./ipc";
 import { paintLook } from "./look";
+import { glyphFor, langBadge } from "./glyphs";
 
 type Sub = Extract<MenuEntry, { kind: "sub" }>;
 type Check = Extract<MenuEntry, { kind: "check" }>;
@@ -21,6 +22,9 @@ type Real = Exclude<MenuEntry, { kind: "separator" }>;
 
 /** Item do menu da bandeja que abre a janela de configurações: não é uma opção, fica fora das seções. */
 export const SETTINGS_ID = "settings";
+
+/** Ícone do título de alguns grupos (id do grupo → id do ícone). */
+const GROUP_ICON: Record<string, string> = { "popup-menu": "popup", "panel-menu": "panel", visualizer: "visualizer", shelf: "history" };
 
 /** Seções por função, na ordem de uso. `ids` são os ids do menu (ver tray.rs). */
 const SECTIONS: { id: string; title: string; ids: string[] }[] = [
@@ -118,7 +122,10 @@ export class OptionsKit {
     const box = el("div", "opt-group");
     const [title, hint] = splitHint(g.label);
     const head = el("div", "opt-title");
-    head.append(text("h3", "", title));
+    const icon = GROUP_ICON[g.id] ? glyphFor(GROUP_ICON[g.id], title) : null;
+    const h3 = text("h3", "", title);
+    if (icon) h3.prepend(icon.el);
+    head.append(h3);
     if (hint) head.append(text("span", "opt-hint", hint));
     box.append(head);
 
@@ -243,6 +250,12 @@ export class OptionsKit {
 
   private chip(label: string, on: boolean, enabled: boolean, id: string): HTMLElement {
     const b = text("button", "chip", splitHint(label)[0]) as HTMLButtonElement;
+    const g = glyphFor(id, label);
+    const badge = langBadge(id);
+    if (g) {
+      b.prepend(g.el);
+      b.classList.toggle("tile", g.tile);
+    } else if (badge) b.prepend(badge);
     b.type = "button";
     b.disabled = !enabled;
     b.setAttribute("aria-pressed", String(on));
@@ -260,6 +273,8 @@ export class OptionsKit {
     const words = el("span", "opt-words");
     words.append(text("span", "opt-label", label));
     if (hint) words.append(text("span", "opt-hint", hint));
+    const g = glyphFor(c.id, c.label);
+    if (g) row.append(g.el);
     row.append(words, el("i", "opt-switch"));
     row.addEventListener("click", () => void this.click(c.id));
     return row;
@@ -267,6 +282,8 @@ export class OptionsKit {
 
   private action(i: Item): HTMLElement {
     const b = text("button", "opt-action", splitHint(i.label)[0]) as HTMLButtonElement;
+    const g = glyphFor(i.id, i.label);
+    if (g) b.prepend(g.el);
     b.type = "button";
     b.disabled = !i.enabled;
     b.addEventListener("click", () => void this.click(i.id));

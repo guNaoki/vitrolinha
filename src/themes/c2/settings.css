@@ -498,3 +498,44 @@ body {
     box-shadow: none;
   }
 }
+
+/* ---------- Desenhos das opções ---------- */
+/* Linha com interruptor: ícone à esquerda, texto no meio, chave à direita. */
+.page .opt-toggle .g-lead {
+  width: 22px;
+  height: 22px;
+  margin-right: 14px;
+}
+.page .opt-toggle .opt-words {
+  flex: 1;
+}
+.page .opt-toggle[aria-checked="true"] .g-lead {
+  color: var(--amber);
+}
+.page .opt-action .g-lead {
+  width: 18px;
+  height: 18px;
+}
+.page .opt-action:hover:not(:disabled) .g-lead {
+  color: var(--amber);
+}
+/* Teclas com desenho grande: a figura fica no "mostrador" da tecla. */
+.page .chip.tile {
+  min-width: 104px;
+  padding: 14px 12px 12px;
+}
+.page .chip.tile .g-tile {
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.5));
+}
+.page .chip .g-brand {
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5));
+}
+@media (forced-colors: active) {
+  .g-scratch,
+  .g-fill {
+    stroke: Highlight;
+  }
+  .g-fill-solid {
+    fill: Highlight;
+  }
+}

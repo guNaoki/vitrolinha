@@ -116,7 +116,9 @@ After changing dependencies (`Cargo.lock` or `package-lock.json`), regenerate th
 
 [MIT](LICENSE). The licenses of the dependencies and fonts are in
 [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt), which also ships inside the installer.
-Not affiliated with Discord, Apple (iTunes) or lrclib.
+Not affiliated with Discord, Apple (iTunes), lrclib, Spotify or YouTube Music. The Spotify and YouTube Music marks
+shown in the settings are simplified drawings, used only to identify the media source; the names and logos belong
+to their owners.
 
 ## Privacy
 
