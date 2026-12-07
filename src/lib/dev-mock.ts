@@ -23,6 +23,10 @@ function install() {
     durationMs: 225_000,
     sampledAtMs: Date.now(),
     canSeek: true,
+    canShuffle: true,
+    shuffle: false,
+    canRepeat: true,
+    repeat: "none",
     artworkPath: "mock-cover",
     accentColor: null,
     sourceApp: "Spotify.exe",
@@ -32,18 +36,20 @@ function install() {
   let look = { glow: 25, grain: 33 };
 
   // Menu de opções de mentira (o de verdade vem do Rust, tray.rs): alguns ligar/desligar e escolhas.
-  const flags: Record<string, boolean> = { popup: true, panel: true, fill: true, history: true, lyrics: true, "hd-cover": true, discord: true, "discord-presence": true, overlay: false, shortcuts: true, autostart: false };
+  const flags: Record<string, boolean> = { "ign-spotify": false, "ign-ytm": false, "ign-opera": true, popup: true, panel: true, fill: true, history: true, lyrics: true, "hd-cover": true, lockkeys: false, discord: true, "discord-presence": true, overlay: false, shortcuts: true, autostart: false };
   const choices: Record<string, string> = { fx: "fx:soft", rpm: "rpm:33", crackle: "crackle:off", "popup-pos": "popup-pos:top-right", "popup-dur": "popup-dur:4000", source: "source:", monitor: "monitor:0", lang: "lang:auto", accent: "accent:cover" };
   const chk = (id: string, label: string) => ({ kind: "check", id, label, checked: flags[id], enabled: true });
   const pick = (group: string, id: string, label: string) => ({ kind: "check", id, label, checked: choices[group] === id, enabled: true });
   const menu = () => [
     { kind: "sub", id: "sources", label: "Fonte de mídia", children: [pick("source", "source:", "Todos os apps"), pick("source", "source:~spotify", "Só Spotify"), pick("source", "source:~music.youtube.com", "Só YouTube Music")] },
+    { kind: "sub", id: "ignored", label: "Ignorar apps (só valem com 'Todos os apps')", children: [chk("ign-spotify", "Spotify"), chk("ign-ytm", "YouTube Music"), chk("ign-opera", "Opera GX (navegador)")] },
     { kind: "sub", id: "popup-menu", label: "Popup", children: [chk("popup", "Mostrar ao trocar de faixa"), { kind: "sub", id: "popup-position", label: "Posição", children: ["Em cima, à esquerda", "Em cima, à direita", "Embaixo, à esquerda", "Embaixo, à direita"].map((p, i) => pick("popup-pos", `popup-pos:${i}`, p)) }] },
     { kind: "sub", id: "panel-menu", label: "Painel", children: [chk("panel", "Mostrar painel"), { kind: "sub", id: "monitors", label: "Monitor", children: ["Monitor 1 — 1920×1080 (principal)", "Monitor 2 — 1080×1920"].map((p, i) => pick("monitor", `monitor:${i}`, p)) }, chk("fill", "Ocupar o monitor inteiro")] },
     { kind: "sub", id: "fx", label: "Efeitos do disco", children: [["off", "Desligados"], ["soft", "Suaves"], ["strong", "Fortes"]].map(([p, l]) => pick("fx", `fx:${p}`, l)) },
     { kind: "sub", id: "vinyl", label: "Vinil", children: [{ kind: "sub", id: "vinyl-rpm", label: "Rotação do disco", children: [16, 33, 45].map((r) => pick("rpm", `rpm:${r}`, `${r} rpm`)) }, { kind: "sub", id: "vinyl-crackle", label: "Som de disco antigo (com o painel aberto)", children: [["off", "Desligado"], ["soft", "Leve"], ["medium", "Médio"], ["strong", "Gasto (muito velho)"]].map(([p, l]) => pick("crackle", `crackle:${p}`, l)) }] },
     { kind: "sub", id: "sleep", label: "Dormir (pausar depois de...)", children: [15, 30, 45, 60, 90].map((m) => ({ kind: "item", id: `sleep:${m}`, label: `${m} minutos`, enabled: true })).concat([{ kind: "item", id: "sleep-cancel", label: "Cancelar o timer", enabled: false }]) },
     { kind: "sub", id: "accent", label: "Cor de destaque", children: [["cover", "Da capa do disco"], ["amber", "Âmbar clássico"], ["#e5484d", "Rubi"], ["#f08a3c", "Laranja"], ["#4cc38a", "Verde"], ["#2bb3c0", "Turquesa"], ["#4c8dff", "Azul"], ["#9b7bff", "Violeta"], ["#ee6fa8", "Rosa"]].map(([v, n]) => pick("accent", `accent:${v}`, n)) },
+    chk("lockkeys", "Aviso das teclas Caps, Num e Scroll Lock"),
     chk("lyrics", "Letras sincronizadas (consulta lrclib.net)"),
     chk("hd-cover", "Capa em alta resolução (consulta iTunes)"),
     chk("discord", "Call do Discord na tela cheia (precisa de configuração)"),
@@ -115,6 +121,14 @@ function install() {
       now = { ...now, status: now.status === "playing" ? "paused" : "playing", positionMs: pos, sampledAtMs: Date.now() };
       emit("now-playing", now);
     },
+    toggle_shuffle: () => {
+      now = { ...now, shuffle: !now.shuffle };
+      emit("now-playing", now);
+    },
+    cycle_repeat: () => {
+      now = { ...now, repeat: now.repeat === "none" ? "list" : now.repeat === "list" ? "track" : "none" };
+      emit("now-playing", now);
+    },
     seek: (a) => {
       now = { ...now, positionMs: Number(a.positionMs), sampledAtMs: Date.now() };
       console.info("[mock] seek →", a.positionMs);
@@ -146,6 +160,8 @@ function install() {
       vinyl = { ...vinyl, ...patch };
       emit("vinyl", vinyl);
     },
+    popupKind: (k: unknown) => emit("popup-kind", k),
+    popupVisible: (v: boolean) => emit("popup-visible", v),
     set: (patch: Partial<NowPlaying>) => {
       now = { ...now, positionMs: livePos(), sampledAtMs: Date.now(), ...patch };
       emit("now-playing", now);

@@ -282,6 +282,49 @@ body[data-hidden] .jacket {
   height: 22px;
   fill: currentColor;
 }
+/* Aleatório e repetir: menores, acesos quando ligados. */
+.controls button.mini,
+body[data-layout="tall"] .controls button.mini {
+  width: 40px;
+  height: 40px;
+  position: relative;
+}
+body[data-layout="tall"] .controls button.mini {
+  width: 64px;
+  height: 64px;
+}
+.controls button.mini[hidden] {
+  display: none;
+}
+.controls button.mini svg,
+body[data-layout="tall"] .controls button.mini svg {
+  width: 18px;
+  height: 18px;
+  opacity: 0.55;
+  transition: opacity 0.18s ease;
+}
+body[data-layout="tall"] .controls button.mini svg {
+  width: 30px;
+  height: 30px;
+}
+.controls button.mini[aria-pressed="true"],
+.controls button.mini[data-mode="list"],
+.controls button.mini[data-mode="track"] {
+  color: var(--amber);
+  border-color: var(--amber);
+}
+.controls button.mini[aria-pressed="true"] svg,
+.controls button.mini[data-mode="list"] svg,
+.controls button.mini[data-mode="track"] svg {
+  opacity: 1;
+}
+.controls button.mini[data-mode="track"]::after {
+  content: "1";
+  position: absolute;
+  right: 7px;
+  bottom: 5px;
+  font: 700 11px/1 var(--font-body);
+}
 .controls .i-play {
   display: none;
 }

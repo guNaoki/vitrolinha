@@ -26,6 +26,10 @@ the Windows language, or pick one in the tray menu).
 - **Sleep timer**: pauses the music after 15 to 90 minutes
 - Who is in your Discord voice call, on the full screen (optional, needs setup)
 - **"Listening to" on your Discord profile** (optional) and an **OBS overlay** (optional)
+- **Shuffle and repeat** in the popup and the panel, when the player offers them
+- **Ignore apps**: pick which players Vitrolinha should never show
+- **Taskbar visualizer** (optional): bars that dance with the sound, next to the tray, in the record's color
+- **Caps, Num and Scroll Lock alert** (optional, off by default)
 - System volume (small, in the top bar), media source filter (e.g. YouTube Music only), global shortcuts
 - Options grouped by function, in the panel's options screen (three-lines button) and in the tray menu
 
@@ -121,6 +125,11 @@ title, album and length → lrclib.net) and large cover lookup (artist and title
 The shelf lives in `%APPDATA%\app.vitrolinha\shelf` and can be turned off and erased from the menu.
 The diagnostic log stays on this computer. Share cards are made and saved locally, and only go where
 you paste them.
+
+The visualizer (off by default) listens to the audio your PC plays only to draw the bars: the capture
+is analyzed on the fly, in memory, and nothing is recorded or sent. The lock-key alert (off by
+default) installs a Windows keyboard hook that looks only at Caps, Num and Scroll Lock; what you type
+is never read or stored.
 
 The Discord call (off by default) talks only to the Discord app on your own computer. On the network:
 exchanging the authorization code for a token (discord.com) and profile pictures, which the panel loads

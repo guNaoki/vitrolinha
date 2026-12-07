@@ -22,6 +22,10 @@ const ID_PRESENCE: &str = "discord-presence";
 const ID_OVERLAY: &str = "overlay";
 const PREFIX_LANG: &str = "lang:";
 const PREFIX_ACCENT: &str = "accent:";
+const PREFIX_IGNORE: &str = "ignore:";
+const ID_LOCKKEYS: &str = "lockkeys";
+const ID_VIZ: &str = "viz";
+const PREFIX_VIZ_POS: &str = "viz-pos:";
 const ID_LYRICS: &str = "lyrics";
 const ID_HD_COVER: &str = "hd-cover";
 const ID_HISTORY: &str = "history";
@@ -234,6 +238,47 @@ fn source_menu(app: &AppHandle) -> tauri::Result<Submenu<tauri::Wry>> {
     Ok(menu)
 }
 
+/// "Ignorar apps": apps que nunca viram a fonte quando está em "Todos os apps" (ex.: um
+/// navegador com vídeos que toma o lugar do player principal).
+fn ignore_menu(app: &AppHandle) -> tauri::Result<Submenu<tauri::Wry>> {
+    let ignored = media::ignored(app);
+    let menu = Submenu::with_id(app, "ignored", tr(app, "Ignorar apps (só valem com 'Todos os apps')"), true)?;
+    let mut listed: Vec<String> = Vec::new();
+    // Os apps mais comuns aparecem sempre, mesmo fechados.
+    for (part, name) in KNOWN_SOURCES {
+        let id = format!("~{part}");
+        menu.append(&check(app, &format!("{PREFIX_IGNORE}{id}"), name, ignored.contains(&id))?)?;
+        listed.push(id);
+    }
+    // Os outros apps com sessão aberta agora.
+    for s in media::sources(app) {
+        if KNOWN_SOURCES.iter().any(|(part, _)| media::source_matches(&format!("~{part}"), &s.id)) {
+            continue;
+        }
+        menu.append(&check(app, &format!("{PREFIX_IGNORE}{}", s.id), &s.label, ignored.contains(&s.id))?)?;
+        listed.push(s.id);
+    }
+    // Apps ignorados que estão fechados agora continuam na lista, para dar para desmarcar.
+    for id in ignored.iter().filter(|i| !listed.contains(i)) {
+        let label = fmt(app, "{} (fechado)", &[&media::friendly_name(id)]);
+        menu.append(&check(app, &format!("{PREFIX_IGNORE}{id}"), &label, true)?)?;
+    }
+    Ok(menu)
+}
+
+/// "Visualizador na barra de tarefas": barrinhas que dançam com o som, perto da bandeja.
+fn visualizer_menu(app: &AppHandle) -> tauri::Result<Submenu<tauri::Wry>> {
+    let menu = Submenu::with_id(app, "visualizer", tr(app, "Visualizador na barra de tarefas"), true)?;
+    menu.append(&check(app, ID_VIZ, &tr(app, "Mostrar enquanto toca (usa o áudio do computador, sem gravar)"), settings::visualizer_enabled(app))?)?;
+    let pos = Submenu::with_id(app, "viz-position", tr(app, "Posição na barra"), true)?;
+    let current = settings::visualizer_position(app);
+    for (value, label) in [("right", "Perto da bandeja"), ("center", "No centro"), ("left", "À esquerda")] {
+        pos.append(&check(app, &format!("{PREFIX_VIZ_POS}{value}"), &tr(app, label), current == value)?)?;
+    }
+    menu.append(&pos)?;
+    Ok(menu)
+}
+
 /// "Estante": guardar o que você ouve (só neste computador) e apagar o histórico.
 fn shelf_menu(app: &AppHandle) -> tauri::Result<Submenu<tauri::Wry>> {
     let menu = Submenu::with_id(app, "shelf", tr(app, "Estante"), true)?;
@@ -333,6 +378,7 @@ fn language_menu(app: &AppHandle) -> tauri::Result<Submenu<tauri::Wry>> {
 }
 
 fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
+    let lock_keys = check(app, ID_LOCKKEYS, &tr(app, "Aviso das teclas Caps, Num e Scroll Lock"), settings::lock_keys_enabled(app))?;
     let lyrics = check(app, ID_LYRICS, &tr(app, "Letras sincronizadas (consulta lrclib.net)"), settings::lyrics_enabled(app))?;
     let hd_cover = check(app, ID_HD_COVER, &tr(app, "Capa em alta resolução (consulta iTunes)"), settings::hd_cover(app))?;
     let discord = check(app, ID_DISCORD, &tr(app, "Call do Discord na tela cheia (precisa de configuração)"), settings::discord_enabled(app))?;
@@ -365,7 +411,10 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         app,
         &[
             &source_menu(app)?,
+            &ignore_menu(app)?,
             &popup_menu(app)?,
+            &lock_keys,
+            &visualizer_menu(app)?,
             &panel_menu(app)?,
             &fx_menu(app)?,
             &vinyl_menu(app)?,
@@ -393,6 +442,14 @@ fn on_menu(app: &AppHandle, id: &str) {
         ID_POPUP_PLAY_PAUSE => settings::set_popup_on_play_pause(app, !settings::popup_on_play_pause(app)),
         ID_PANEL => windows::set_panel_enabled(app, !settings::panel_enabled(app)),
         ID_FILL => windows::set_fills_monitor(app, !settings::panel_fills_monitor(app)),
+        ID_VIZ => {
+            settings::set_visualizer_enabled(app, !settings::visualizer_enabled(app));
+            crate::visualizer::reload(app); // liga ou desliga na hora
+        }
+        ID_LOCKKEYS => {
+            settings::set_lock_keys_enabled(app, !settings::lock_keys_enabled(app));
+            crate::lockkeys::apply(app); // instala ou remove o gancho na hora
+        }
         ID_LYRICS => {
             settings::set_lyrics_enabled(app, !settings::lyrics_enabled(app));
             lyrics::reload(app); // limpa ou busca a letra da faixa atual na hora
@@ -446,6 +503,10 @@ fn on_menu(app: &AppHandle, id: &str) {
                 sleep::start(app, min);
             } else if let Some(choice) = id.strip_prefix(PREFIX_LANG).filter(|c| ["auto", "pt", "en"].contains(c)) {
                 i18n::set_language(app, choice);
+            } else if let Some(pos) = id.strip_prefix(PREFIX_VIZ_POS).filter(|p| settings::VIZ_POSITIONS.contains(p)) {
+                settings::set_visualizer_position(app, pos);
+            } else if let Some(app_id) = id.strip_prefix(PREFIX_IGNORE) {
+                media::toggle_ignored(app, app_id);
             } else if let Some(choice) = id.strip_prefix(PREFIX_ACCENT) {
                 set_accent(app, choice);
             } else if let Some(pos) = id.strip_prefix(PREFIX_POSITION) {

@@ -21,6 +21,8 @@ import {
   previous,
   seek,
   togglePlayPause,
+  toggleShuffle,
+  cycleRepeat,
 } from "./lib/ipc";
 import { LyricsView, type Lyrics } from "./lib/lyrics";
 import { OptionsPanel } from "./lib/options";
@@ -46,6 +48,8 @@ const el = {
   prev: $("btn-prev") as HTMLButtonElement,
   play: $("btn-play") as HTMLButtonElement,
   next: $("btn-next") as HTMLButtonElement,
+  shuffle: $("btn-shuffle") as HTMLButtonElement,
+  repeat: $("btn-repeat") as HTMLButtonElement,
 };
 
 const lyricsView = new LyricsView(
@@ -255,6 +259,12 @@ function render(s: NowPlaying) {
   // Sem sessão de mídia (parado e sem título) não há o que controlar.
   const hasSession = s.status !== "stopped" || s.title !== "";
   el.prev.disabled = el.play.disabled = el.next.disabled = !hasSession;
+  // Aleatório e repetir só aparecem se a fonte aceita.
+  el.shuffle.hidden = !s.canShuffle;
+  el.shuffle.setAttribute("aria-pressed", String(s.shuffle));
+  el.repeat.hidden = !s.canRepeat;
+  el.repeat.dataset.mode = s.repeat;
+  el.repeat.setAttribute("aria-label", t(s.repeat === "track" ? "Repetir a faixa" : s.repeat === "list" ? "Repetir tudo" : "Repetir"));
   (document.getElementById("btn-share") as HTMLButtonElement).disabled = !hasSession;
   setCover(el.cover, s.artworkPath);
   $("jacket-cover").style.backgroundImage = el.cover.style.backgroundImage;
@@ -295,6 +305,8 @@ const run = (fn: () => Promise<void>) => () => void fn().catch((e) => console.wa
 el.prev.addEventListener("click", run(previous));
 el.play.addEventListener("click", run(togglePlayPause));
 el.next.addEventListener("click", run(next));
+el.shuffle.addEventListener("click", run(toggleShuffle));
+el.repeat.addEventListener("click", run(cycleRepeat));
 $("btn-min").addEventListener("click", run(minimizePanel));
 $("btn-size").addEventListener("click", run(togglePanelSize));
 const shelf = new Shelf($("shelf"), $("shelf-grid"), $("shelf-count"), $("btn-shelf"));

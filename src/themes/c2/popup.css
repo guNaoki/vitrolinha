@@ -353,6 +353,161 @@ body[data-fx="strong"][data-status="playing"]:not([data-hidden]) .arm-art {
   align-items: center;
   gap: 8px;
 }
+/* Aleatório e repetir: dois botões pequenos embaixo dos principais (só se a fonte aceita). */
+.extras {
+  position: absolute;
+  right: 16px;
+  bottom: 10px;
+  display: flex;
+  gap: 8px;
+}
+.mini {
+  box-sizing: border-box;
+  position: relative;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(239, 226, 195, 0.2);
+  border-radius: 50%;
+  background: rgba(13, 10, 7, 0.55);
+  color: var(--cream);
+  cursor: pointer;
+}
+.mini[hidden] {
+  display: none;
+}
+.mini svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+  opacity: 0.55;
+}
+.mini:hover {
+  border-color: var(--amber);
+}
+.mini:active {
+  transform: scale(0.94);
+}
+.mini:focus-visible {
+  outline: 2px solid var(--cream);
+  outline-offset: 2px;
+}
+.mini[aria-pressed="true"],
+.mini[data-mode="list"],
+.mini[data-mode="track"] {
+  color: var(--amber);
+  border-color: var(--amber);
+}
+.mini[aria-pressed="true"] svg,
+.mini[data-mode="list"] svg,
+.mini[data-mode="track"] svg {
+  opacity: 1;
+}
+.mini[data-mode="track"]::after {
+  content: "1";
+  position: absolute;
+  right: 4px;
+  bottom: 2px;
+  font: 700 9px/1 var(--font-body);
+}
+
+/* ---------- Aviso de tecla de trava (no lugar do card da faixa) ---------- */
+.lockcard {
+  position: absolute;
+  display: none;
+  align-items: center;
+  gap: 14px;
+  box-sizing: border-box;
+  width: 260px;
+  height: 76px;
+  padding: 0 18px;
+  border-radius: 14px;
+  border: 1px solid rgba(239, 226, 195, 0.14);
+  background: radial-gradient(ellipse at 22% 45%, var(--spot) 0%, var(--bg) 75%);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  transform: translateY(24px);
+}
+body[data-kind="lock"] .card {
+  display: none;
+}
+body[data-kind="lock"] .lockcard {
+  display: flex;
+}
+body[data-v="top"] .lockcard {
+  top: 30px;
+}
+body:not([data-v="top"]) .lockcard {
+  bottom: 30px;
+}
+body[data-h="left"] .lockcard {
+  left: 30px;
+}
+body[data-h="right"] .lockcard {
+  right: 30px;
+}
+body:not([data-h="left"]):not([data-h="right"]) .lockcard {
+  left: calc(50% - 130px);
+}
+body[data-state="in"] .lockcard {
+  animation: card-in 0.38s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+body[data-state="out"] .lockcard {
+  animation: card-out 0.28s ease-in forwards;
+}
+.lock-cap {
+  flex: none;
+  position: relative;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  border: 1px solid rgba(239, 226, 195, 0.25);
+  background: rgba(13, 10, 7, 0.55);
+  color: var(--cream-dim);
+  font: 600 20px/1 var(--font-caps);
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.lock-cap::before {
+  content: attr(data-letter);
+}
+.lock-cap[data-on] {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: var(--bg);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--amber) 55%, transparent);
+}
+.lock-cap i {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.6;
+}
+.lock-text {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.lock-text strong {
+  font: 20px/1.1 var(--font-body);
+  color: var(--cream);
+  white-space: nowrap;
+}
+.lock-text span {
+  font: 15px/1.1 var(--font-body);
+  font-style: italic;
+  color: var(--cream-dim);
+}
 .skip {
   box-sizing: border-box;
   width: 40px; /* alvo ≥ 40px; o principal tem 48 */

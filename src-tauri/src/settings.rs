@@ -293,6 +293,32 @@ pub fn set_discord_token(app: &AppHandle, token: Option<&DiscordToken>) {
     discord_set(app, "token", json!(token));
 }
 
+/// Visualizador de áudio na barra de tarefas (padrão: não) e onde ele fica
+/// ("right" = perto da bandeja | "left" | "center").
+pub fn visualizer_enabled(app: &AppHandle) -> bool {
+    get(app, "visualizer").unwrap_or(false)
+}
+pub fn set_visualizer_enabled(app: &AppHandle, on: bool) {
+    set(app, "visualizer", json!(on));
+}
+pub const VIZ_POSITIONS: [&str; 3] = ["right", "center", "left"];
+pub fn visualizer_position(app: &AppHandle) -> String {
+    get::<String>(app, "visualizerPosition")
+        .filter(|p| VIZ_POSITIONS.contains(&p.as_str()))
+        .unwrap_or_else(|| "right".into())
+}
+pub fn set_visualizer_position(app: &AppHandle, pos: &str) {
+    set(app, "visualizerPosition", json!(pos));
+}
+
+/// Aviso das teclas Caps/Num/Scroll Lock no popup (padrão: sim).
+pub fn lock_keys_enabled(app: &AppHandle) -> bool {
+    get(app, "lockKeys").unwrap_or(false)
+}
+pub fn set_lock_keys_enabled(app: &AppHandle, on: bool) {
+    set(app, "lockKeys", json!(on));
+}
+
 /// Popup ligado? (padrão: sim)
 pub fn popup_enabled(app: &AppHandle) -> bool {
     get(app, "popupEnabled").unwrap_or(true)
@@ -342,6 +368,13 @@ pub fn set_panel_rect(app: &AppHandle, r: &RectRef) {
 }
 
 /// App de mídia escolhido como única fonte (AUMID); `None` = qualquer app.
+/// Apps de mídia que a Vitrolinha ignora (identificadores, como em `media_source`).
+pub fn ignored_sources(app: &AppHandle) -> Vec<String> {
+    get(app, "ignoredSources").unwrap_or_default()
+}
+pub fn set_ignored_sources(app: &AppHandle, list: &[String]) {
+    set(app, "ignoredSources", json!(list));
+}
 pub fn media_source(app: &AppHandle) -> Option<String> {
     get(app, "mediaSource")
 }

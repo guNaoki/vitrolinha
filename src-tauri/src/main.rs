@@ -15,6 +15,8 @@ mod settings;
 mod shortcuts;
 mod tray;
 mod i18n;
+mod lockkeys;
+mod visualizer;
 mod overlay;
 mod presence;
 mod share;
@@ -34,6 +36,16 @@ fn get_state(app: tauri::AppHandle, state: State<SharedState>) -> Option<NowPlay
 #[tauri::command]
 fn toggle_play_pause(state: State<SharedState>) -> Result<(), String> {
     media::control(&state, Control::TogglePlayPause)
+}
+
+#[tauri::command]
+fn toggle_shuffle(app: tauri::AppHandle) -> Result<(), String> {
+    media::toggle_shuffle(&app)
+}
+
+#[tauri::command]
+fn cycle_repeat(app: tauri::AppHandle) -> Result<(), String> {
+    media::cycle_repeat(&app)
 }
 
 #[tauri::command]
@@ -173,6 +185,7 @@ fn main() {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(SharedState::default())
         .manage(sleep::SleepState::default())
+        .manage(visualizer::VizState::default())
         .manage(presence::PresenceState::default())
         .manage(overlay::OverlayState::default())
         .manage(lyrics::LyricsState::default())
@@ -186,6 +199,8 @@ fn main() {
             toggle_play_pause,
             next,
             previous,
+            toggle_shuffle,
+            cycle_repeat,
             seek,
             minimize_panel,
             toggle_panel_size,
@@ -231,8 +246,10 @@ fn main() {
             popup::init(handle);
             shortcuts::apply(handle);
             media::start(handle.clone());
+            lockkeys::apply(handle); // aviso das teclas de trava (instala o gancho só se ligado)
             discord::reload(handle);
             overlay::reload(handle); // overlay para OBS, se ligado
+            visualizer::reload(handle); // visualizador na barra de tarefas, se ligado
             Ok(())
         })
         .run(tauri::generate_context!())

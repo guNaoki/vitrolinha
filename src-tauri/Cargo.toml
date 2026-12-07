@@ -39,6 +39,9 @@ windows = { version = "0.62", features = [
   "Win32_System_Com_StructuredStorage",
   "Win32_System_WinRT",
   "Win32_UI_Shell", # SHQueryUserNotificationState (suprimir o popup em tela cheia)
+  "Win32_UI_WindowsAndMessaging", # gancho do aviso das teclas de trava (lockkeys.rs)
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_System_Threading",
 ] }
 
 [profile.release]

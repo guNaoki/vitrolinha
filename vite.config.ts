@@ -14,6 +14,7 @@ export default defineConfig({
       input: {
         panel: resolve(import.meta.dirname, "src/panel.html"),
         popup: resolve(import.meta.dirname, "src/popup.html"),
+        viz: resolve(import.meta.dirname, "src/viz.html"),
       },
     },
   },

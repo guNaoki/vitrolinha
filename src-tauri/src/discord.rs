@@ -383,7 +383,14 @@ impl<'a> Session<'a> {
     }
 
     fn on_error(&mut self, nonce: &str, data: &Value) -> Result<(), End> {
-        let why = format!("{nonce}: {} ({})", data["message"].as_str().unwrap_or("?"), data["code"]);
+        // A mensagem do Discord pode repetir o token recusado; o log vai parar em issues públicas.
+        let message: Vec<&str> = data["message"]
+            .as_str()
+            .unwrap_or("?")
+            .split_whitespace()
+            .map(|w| if w.len() >= 24 { "[oculto]" } else { w })
+            .collect();
+        let why = format!("{nonce}: {} ({})", message.join(" "), data["code"]);
         match nonce {
             // Token guardado vencido/revogado: tenta renovar; sem renovação, autoriza de novo.
             "authn" if !self.fresh_token => {

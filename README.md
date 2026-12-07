@@ -25,6 +25,10 @@ Tauri 2 (Rust) + TypeScript/CSS puro + Vite.
 - **Timer para dormir**: pausa a música depois de 15 a 90 minutos
 - Quem está na call de voz do Discord, na tela cheia (opcional, precisa de configuração)
 - **"Ouvindo agora" no perfil do Discord** (opcional) e **overlay para OBS** (opcional)
+- **Aleatório e repetir** no popup e no painel, quando o player oferece
+- **Ignorar apps**: escolha quais players a Vitrolinha nunca deve mostrar
+- **Visualizador na barra de tarefas** (opcional): barras que dançam com o som, ao lado da bandeja, na cor do disco
+- **Aviso de Caps, Num e Scroll Lock** (opcional, desligado por padrão)
 - Volume do sistema (pequeno, na barra de cima), filtro de fonte de mídia (ex.: só YouTube Music), atalhos globais
 - Interface em **português e inglês** (segue o idioma do Windows ou escolha no menu)
 - Opções organizadas por função, na tela de opções do painel (botão de três linhas) e no menu da bandeja
@@ -130,6 +134,11 @@ Nada sai do computador por padrão, exceto, se ligados no menu da bandeja: busca
 itunes.apple.com). A estante fica em `%APPDATA%\app.vitrolinha\shelf` e pode ser
 desligada e apagada pelo menu. O log de diagnóstico fica só neste computador. Os cartões de compartilhar são feitos e salvos aqui,
 e só vão para onde você os colar.
+
+O visualizador (desligado por padrão) escuta o áudio que sai do seu PC só para desenhar as barras: a
+captura é analisada na hora, em memória, e nada é gravado nem enviado. O aviso das teclas de trava
+(desligado por padrão) instala um gancho de teclado do Windows que olha apenas Caps, Num e Scroll
+Lock; o que você digita não é lido nem guardado.
 
 A call do Discord (desligada por padrão) conversa só com o app do Discord no próprio
 computador. Na rede: a troca do código de autorização por token (discord.com) e as fotos de

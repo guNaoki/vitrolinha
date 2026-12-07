@@ -1,10 +1,11 @@
+import "./lib/dev-mock"; // só em dev no navegador (ver o arquivo)
 import { applyAccent, initAccent } from "./lib/accent";
 import { armAngle, POPUP_ARM, setArm } from "./lib/arm";
 import { setCover } from "./lib/disc";
 import { initDiskFx } from "./lib/fx";
 import { initI18n, t } from "./lib/i18n";
 import { initVinyl } from "./lib/vinyl";
-import { getState, next, onNowPlaying, onPopupLeave, onPopupVisible, previous, togglePlayPause } from "./lib/ipc";
+import { cycleRepeat, getState, next, onNowPlaying, onPopupKind, onPopupLeave, onPopupVisible, previous, toggleShuffle, togglePlayPause } from "./lib/ipc";
 import { formatTime, livePositionMs, type NowPlaying } from "./lib/state";
 
 await initI18n(); // idioma antes de qualquer texto desenhado pelo código
@@ -19,6 +20,8 @@ const el = {
   bar: $("bar"),
   time: $("time"),
   play: $("btn-play"),
+  shuffle: $("btn-shuffle") as HTMLButtonElement,
+  repeat: $("btn-repeat") as HTMLButtonElement,
 };
 
 let current: NowPlaying | null = null;
@@ -72,6 +75,11 @@ function render(s: NowPlaying) {
   el.play.setAttribute("aria-label", t(s.status === "playing" ? "Pausar" : "Tocar"));
   setCover(el.cover, s.artworkPath);
   applyAccent(s.accentColor);
+  el.shuffle.hidden = !s.canShuffle;
+  el.shuffle.setAttribute("aria-pressed", String(s.shuffle));
+  el.repeat.hidden = !s.canRepeat;
+  el.repeat.dataset.mode = s.repeat;
+  el.repeat.setAttribute("aria-label", t(s.repeat === "track" ? "Repetir a faixa" : s.repeat === "list" ? "Repetir tudo" : "Repetir"));
   renderProgress();
   renderArm(sweep);
   syncTimer();
@@ -94,6 +102,23 @@ function setVisible(v: boolean) {
   syncTimer();
 }
 
+const LOCK_NAMES = { caps: "Caps Lock", num: "Num Lock", scroll: "Scroll Lock" } as const;
+const LOCK_LETTERS = { caps: "A", num: "1", scroll: "↓" } as const;
+
+/** O Rust diz o que desenhar: a faixa ou o aviso de uma tecla de trava (e em que canto fica). */
+void onPopupKind((k) => {
+  const body = document.body;
+  body.dataset.kind = k.kind;
+  body.dataset.h = k.h;
+  body.dataset.v = k.v;
+  if (k.kind === "lock" && k.key) {
+    $("lock-name").textContent = LOCK_NAMES[k.key];
+    $("lock-state").textContent = t(k.on ? "ligado" : "desligado");
+    $("lock-cap").dataset.letter = LOCK_LETTERS[k.key];
+    $("lock-cap").toggleAttribute("data-on", !!k.on);
+  }
+});
+
 initDiskFx();
 initAccent();
 initVinyl(); // rotação 33/45 (o chiado é só do painel)
@@ -110,3 +135,5 @@ const run = (fn: () => Promise<void>) => () => void fn().catch((e) => console.wa
 el.play.addEventListener("click", run(togglePlayPause));
 $("btn-prev").addEventListener("click", run(previous));
 $("btn-next").addEventListener("click", run(next));
+el.shuffle.addEventListener("click", run(toggleShuffle));
+el.repeat.addEventListener("click", run(cycleRepeat));

@@ -21,10 +21,10 @@ type Real = Exclude<MenuEntry, { kind: "separator" }>;
 
 /** Seções por função, na ordem de uso. `ids` são os ids do menu (ver tray.rs). */
 const SECTIONS: { id: string; title: string; ids: string[] }[] = [
-  { id: "play", title: "Reprodução", ids: ["sources", "sleep"] },
+  { id: "play", title: "Reprodução", ids: ["sources", "ignored", "sleep"] },
   { id: "disc", title: "Disco e som", ids: ["fx", "vinyl-rpm", "vinyl-crackle"] },
   { id: "look", title: "Visual e conteúdo", ids: ["accent", "lyrics", "hd-cover"] },
-  { id: "windows", title: "Janelas", ids: ["panel-menu", "popup-menu"] },
+  { id: "windows", title: "Janelas", ids: ["panel-menu", "popup-menu", "lockkeys", "visualizer"] },
   { id: "links", title: "Integrações", ids: ["discord", "discord-presence", "overlay", "shortcuts"] },
   { id: "general", title: "Geral", ids: ["autostart", "language", "shelf", "logs", "quit"] },
 ];

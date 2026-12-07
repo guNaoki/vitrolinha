@@ -15,6 +15,8 @@ export const onLyrics = (cb: (l: Lyrics | null) => void): Promise<UnlistenFn> =>
 export const togglePlayPause = () => invoke<void>("toggle_play_pause");
 export const next = () => invoke<void>("next");
 export const previous = () => invoke<void>("previous");
+export const toggleShuffle = () => invoke<void>("toggle_shuffle");
+export const cycleRepeat = () => invoke<void>("cycle_repeat");
 /** Pula para `positionMs` (desde o início da faixa). */
 export const seek = (positionMs: number) => invoke<void>("seek", { positionMs });
 
@@ -95,6 +97,15 @@ export type Vinyl = { rpm: number; crackle: "off" | "soft" | "medium" | "strong"
 export const getVinyl = () => invoke<Vinyl>("get_vinyl");
 export const onVinyl = (cb: (v: Vinyl) => void): Promise<UnlistenFn> =>
   listen<Vinyl>("vinyl", (e) => cb(e.payload));
+
+/** O popup mostra a faixa ou o aviso de uma tecla de trava (o Rust avisa antes de abrir a janela). */
+export type PopupKind = { kind: "media" | "lock"; key?: "caps" | "num" | "scroll"; on?: boolean; h: string; v: string };
+export const onPopupKind = (cb: (k: PopupKind) => void): Promise<UnlistenFn> =>
+  listen<PopupKind>("popup-kind", (e) => cb(e.payload));
+
+/** Visualizador da barra de tarefas: níveis (0–255) de cada barrinha, ~30 vezes por segundo. */
+export const onViz = (cb: (bands: number[]) => void): Promise<UnlistenFn> =>
+  listen<number[]>("viz", (e) => cb(e.payload));
 
 /** Cor de destaque escolhida à mão ("#rrggbb") ou nenhuma (da capa / âmbar); menu da bandeja. */
 export const getAccent = () => invoke<string | null>("get_accent");

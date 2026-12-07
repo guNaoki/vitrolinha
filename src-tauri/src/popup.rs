@@ -21,6 +21,9 @@ const INSET: f64 = 30.0;
 /// Distância do card até a borda da área de trabalho.
 const EDGE: f64 = 24.0;
 
+/// Quanto tempo o aviso de uma tecla de trava fica na tela.
+const LOCK_MS: u64 = 1_800;
+
 /// Passo de verificação enquanto visível.
 const TICK: Duration = Duration::from_millis(100);
 /// Duração da animação de saída no front (deixe um pouco acima do CSS).
@@ -28,7 +31,15 @@ const EXIT: Duration = Duration::from_millis(340);
 /// Com o mouse em cima, o popup não some antes disso.
 const HOVER_GRACE: Duration = Duration::from_millis(1_500);
 
-pub struct PopupHandle(Mutex<Sender<()>>);
+/// O que o popup deve mostrar.
+pub enum Msg {
+    /// A faixa que está tocando.
+    Media,
+    /// Uma tecla de trava mudou (`key`: "caps" | "num" | "scroll").
+    Lock { key: &'static str, on: bool },
+}
+
+pub struct PopupHandle(Mutex<Sender<Msg>>);
 
 pub fn init(app: &AppHandle) {
     let (tx, rx) = channel();
@@ -42,8 +53,17 @@ pub fn init(app: &AppHandle) {
 
 /// Pede para mostrar (ou renovar) o popup.
 pub fn trigger(app: &AppHandle) {
+    send(app, Msg::Media);
+}
+
+/// Pede o aviso de uma tecla de trava.
+pub fn trigger_lock(app: &AppHandle, key: &'static str, on: bool) {
+    send(app, Msg::Lock { key, on });
+}
+
+fn send(app: &AppHandle, msg: Msg) {
     if let Some(h) = app.try_state::<PopupHandle>() {
-        let _ = h.0.lock().unwrap().send(());
+        let _ = h.0.lock().unwrap().send(msg);
     }
 }
 
@@ -53,31 +73,39 @@ enum Phase {
     Leaving { until: Instant },
 }
 
-fn run(app: AppHandle, rx: Receiver<()>) {
+fn run(app: AppHandle, rx: Receiver<Msg>) {
     let mut phase = Phase::Hidden;
     let mut click_through = true; // estado atual de ignore_cursor_events
 
     loop {
-        let triggered = match phase {
+        let msg = match phase {
             Phase::Hidden => match rx.recv() {
-                Ok(()) => true,
+                Ok(m) => Some(m),
                 Err(_) => return,
             },
             _ => match rx.recv_timeout(TICK) {
-                Ok(()) => true,
-                Err(RecvTimeoutError::Timeout) => false,
+                Ok(m) => Some(m),
+                Err(RecvTimeoutError::Timeout) => None,
                 Err(RecvTimeoutError::Disconnected) => return,
             },
         };
         let now = Instant::now();
 
-        if triggered {
-            while rx.try_recv().is_ok() {} // agrupa pedidos em rajada
-            if settings::popup_enabled(&app) {
+        if let Some(mut msg) = msg {
+            while let Ok(m) = rx.try_recv() {
+                msg = m; // agrupa pedidos em rajada: vale o último
+            }
+            // O aviso das teclas de trava tem opção própria e dura menos.
+            let (allowed, duration_ms) = match msg {
+                Msg::Media => (settings::popup_enabled(&app), settings::popup_duration_ms(&app)),
+                Msg::Lock { .. } => (settings::lock_keys_enabled(&app), LOCK_MS),
+            };
+            if allowed {
                 if let Some(why) = fullscreen::suppress_reason() {
                     println!("[popup] suprimido: {why}");
                 } else {
-                    let duration = Duration::from_millis(settings::popup_duration_ms(&app));
+                    announce(&app, &msg);
+                    let duration = Duration::from_millis(duration_ms);
                     if matches!(phase, Phase::Visible { .. }) {
                         phase = Phase::Visible { deadline: now + duration }; // renova
                     } else if show(&app) {
@@ -111,6 +139,18 @@ fn run(app: AppHandle, rx: Receiver<()>) {
             _ => {}
         }
     }
+}
+
+/// Diz ao front o que desenhar (antes de a janela aparecer): a faixa ou o aviso de uma tecla, e
+/// em que canto da janela o card fica (o aviso é menor que a janela).
+fn announce(app: &AppHandle, msg: &Msg) {
+    let position = settings::popup_position(app);
+    let (v, h) = position.split_once('-').unwrap_or(("bottom", "center"));
+    let payload = match msg {
+        Msg::Media => serde_json::json!({ "kind": "media", "h": h, "v": v }),
+        Msg::Lock { key, on } => serde_json::json!({ "kind": "lock", "key": key, "on": on, "h": h, "v": v }),
+    };
+    let _ = app.emit_to(LABEL, "popup-kind", payload);
 }
 
 fn window(app: &AppHandle) -> Option<WebviewWindow> {
