@@ -1,3 +1,13 @@
+## Novidades do 0.2.0
+
+- **Janela de configurações** própria, com seções (Reprodução, Disco e som, Visual e conteúdo, Janelas, Integrações, Geral), desenhos e ícones em cada opção e navegação pelo teclado.
+- **Widget na barra de tarefas** configurável: capa, nome da música e artista, barrinhas do som, largura do texto, rolagem do que não cabe e posição, com prévia ao vivo.
+- **Painel em janela larga e baixa** ganhou um layout próprio (disco inteiro, texto e letra lado a lado).
+- **Fonte de mídia**: escolha tocar de todos os apps, só Spotify ou só YouTube Music, e ignore apps específicos.
+- Popup menor e mais legível, avisos de teclas Caps/Num Lock, aleatório e repetir, linha de duração com pulo e volume na barra de cima.
+- Mais leve: o navegador embutido encolhe a memória quando o painel está escondido, e a política de segurança de conteúdo ficou estrita.
+- Acessibilidade: movimento reduzido, modo de alto contraste e contraste mínimo 3:1 nos controles.
+
 ## Instalar
 
 1. Baixe **`Vitrolinha_*_x64-setup.exe`** abaixo e abra. Instala só para o seu usuário (não pede administrador), cria o atalho no menu Iniciar e traz um desinstalador.

@@ -1,6 +1,6 @@
 [package]
 name = "vitrolinha"
-version = "0.1.0"
+version = "0.2.0"
 description = "Vitrolinha — flyout de música com cara de toca-discos vintage"
 edition = "2024"
 
