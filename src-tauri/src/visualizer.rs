@@ -26,9 +26,40 @@ use crate::{fullscreen, media, settings};
 const LABEL: &str = "viz";
 /// Barrinhas desenhadas.
 pub const BANDS: usize = 24;
-/// Tamanho da janela (lógico).
-const WIN_W: f64 = 132.0;
+/// Tamanho da janela (lógico): a altura é fixa; a largura depende do que o widget mostra.
 const WIN_H: f64 = 32.0;
+/// Só as barrinhas (o visual de sempre).
+const BARS_ONLY_W: f64 = 132.0;
+/// Peças do widget com texto ou capa: margem, capa, espaço entre peças, barrinhas e largura do texto.
+const PAD: f64 = 6.0;
+const COVER_W: f64 = 24.0;
+const GAP: f64 = 8.0;
+const BARS_W: f64 = 64.0;
+
+/// Largura lógica da janela para o estilo escolhido (deve bater com o CSS de `viz.html`).
+fn width_for(style: &settings::VizStyle) -> f64 {
+    let text_w = match (style.text.as_str(), style.size.as_str()) {
+        ("off", _) => 0.0,
+        (_, "compact") => 96.0,
+        (_, "wide") => 240.0,
+        _ => 160.0,
+    };
+    if style.text == "off" && !style.cover {
+        return BARS_ONLY_W;
+    }
+    let parts = [(style.cover, COVER_W), (text_w > 0.0, text_w), (style.bars, BARS_W)];
+    let shown: Vec<f64> = parts.iter().filter(|(on, _)| *on).map(|(_, w)| *w).collect();
+    2.0 * PAD + shown.iter().sum::<f64>() + GAP * (shown.len().saturating_sub(1)) as f64
+}
+
+/// O estilo mudou no menu: avisa o widget e reposiciona a janela (o tamanho muda com o estilo).
+pub fn apply_style(app: &AppHandle) {
+    let style = settings::viz_style(app);
+    let _ = app.emit_to(LABEL, "viz-style", style);
+    if let Some(win) = app.get_webview_window(LABEL) {
+        place(app, &win);
+    }
+}
 /// Amostras por FFT (potência de 2).
 const FFT_N: usize = 1024;
 /// Intervalo entre quadros enviados (≈ 30 por segundo).
@@ -79,6 +110,7 @@ fn run(app: AppHandle, generation: u64) {
     let mut shown = false;
     let mut last_place = Instant::now() - Duration::from_secs(10);
     let mut last_frame = Instant::now();
+    let mut bars = true; // o widget mostra as barrinhas? (sem elas não há captura de áudio)
 
     while !stale(&app, generation) {
         let active = playing(&app) && fullscreen::suppress_reason().is_none();
@@ -107,6 +139,7 @@ fn run(app: AppHandle, generation: u64) {
         // A barra de tarefas também é "sempre no topo": repete a posição e o topo de tempos em tempos.
         if !shown || last_place.elapsed() > Duration::from_secs(1) {
             place(&app, w);
+            bars = settings::viz_style(&app).bars;
             let _ = w.set_always_on_top(true);
             if !shown {
                 crate::windows::set_memory_low(w, false);
@@ -116,6 +149,12 @@ fn run(app: AppHandle, generation: u64) {
             last_place = Instant::now();
         }
 
+        if !bars {
+            // Só capa e texto: não precisa ouvir o áudio do computador.
+            capture = None;
+            thread::sleep(Duration::from_millis(250));
+            continue;
+        }
         if capture.is_none() {
             capture = Capture::open().map_err(|e| eprintln!("[visualizador] sem captura de áudio: {e}")).ok();
             if capture.is_none() {
@@ -154,7 +193,7 @@ fn create_window(app: &AppHandle) -> Option<WebviewWindow> {
     }
     let built = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("viz.html".into()))
         .title("Vitrolinha — visualizador")
-        .inner_size(WIN_W, WIN_H)
+        .inner_size(width_for(&settings::viz_style(app)), WIN_H)
         .decorations(false)
         .transparent(true)
         .shadow(false)
@@ -199,7 +238,7 @@ fn place(app: &AppHandle, win: &WebviewWindow) {
         .flatten()
         .or_else(|| app.primary_monitor().ok().flatten())
         .map_or(1.0, |m| m.scale_factor());
-    let (w, h) = ((WIN_W * k).round() as i32, (WIN_H * k).round() as i32);
+    let (w, h) = ((width_for(&settings::viz_style(app)) * k).round() as i32, (WIN_H * k).round() as i32);
     let _ = win.set_size(PhysicalSize::new(w as u32, h as u32));
 
     let Some(bar) = class_rect(None, w!("Shell_TrayWnd")) else { return };

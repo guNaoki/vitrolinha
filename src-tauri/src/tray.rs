@@ -27,6 +27,11 @@ const ID_LOCKKEYS: &str = "lockkeys";
 const ID_SETTINGS: &str = "settings";
 const ID_VIZ: &str = "viz";
 const PREFIX_VIZ_POS: &str = "viz-pos:";
+const ID_VIZ_BARS: &str = "viz-bars";
+const ID_VIZ_COVER: &str = "viz-cover";
+const ID_VIZ_SCROLL: &str = "viz-scroll";
+const PREFIX_VIZ_TEXT: &str = "viz-text:";
+const PREFIX_VIZ_SIZE: &str = "viz-size:";
 const ID_LYRICS: &str = "lyrics";
 const ID_HD_COVER: &str = "hd-cover";
 const ID_HISTORY: &str = "history";
@@ -274,10 +279,25 @@ fn ignore_menu(app: &AppHandle) -> tauri::Result<Submenu<tauri::Wry>> {
     Ok(menu)
 }
 
-/// "Visualizador na barra de tarefas": barrinhas que dançam com o som, perto da bandeja.
+/// "Barra de tarefas": o widget que aparece ao lado da bandeja enquanto toca (barrinhas que dançam
+/// com o som, capa e o nome da música, a gosto).
 fn visualizer_menu(app: &AppHandle) -> tauri::Result<Submenu<tauri::Wry>> {
-    let menu = Submenu::with_id(app, "visualizer", tr(app, "Visualizador na barra de tarefas"), true)?;
-    menu.append(&check(app, ID_VIZ, &tr(app, "Mostrar enquanto toca (usa o áudio do computador, sem gravar)"), settings::visualizer_enabled(app))?)?;
+    let menu = Submenu::with_id(app, "visualizer", tr(app, "Widget na barra de tarefas"), true)?;
+    menu.append(&check(app, ID_VIZ, &tr(app, "Mostrar enquanto toca (as barrinhas usam o áudio do computador, sem gravar)"), settings::visualizer_enabled(app))?)?;
+    let style = settings::viz_style(app);
+    menu.append(&check(app, ID_VIZ_BARS, &tr(app, "Barrinhas do som"), style.bars)?)?;
+    menu.append(&check(app, ID_VIZ_COVER, &tr(app, "Capa do disco"), style.cover)?)?;
+    menu.append(&check(app, ID_VIZ_SCROLL, &tr(app, "Rolar o texto que não cabe"), style.scroll)?)?;
+    let text = Submenu::with_id(app, "viz-text", tr(app, "Texto"), true)?;
+    for (value, label) in [("off", "Sem texto"), ("title", "Nome da música"), ("both", "Nome da música e artista")] {
+        text.append(&check(app, &format!("{PREFIX_VIZ_TEXT}{value}"), &tr(app, label), style.text == value)?)?;
+    }
+    menu.append(&text)?;
+    let size = Submenu::with_id(app, "viz-size", tr(app, "Largura do texto"), true)?;
+    for (value, label) in [("compact", "Estreita"), ("normal", "Normal"), ("wide", "Larga")] {
+        size.append(&check(app, &format!("{PREFIX_VIZ_SIZE}{value}"), &tr(app, label), style.size == value)?)?;
+    }
+    menu.append(&size)?;
     let pos = Submenu::with_id(app, "viz-position", tr(app, "Posição na barra"), true)?;
     let current = settings::visualizer_position(app);
     for (value, label) in [("right", "Perto da bandeja"), ("center", "No centro"), ("left", "À esquerda")] {
@@ -458,6 +478,15 @@ fn on_menu(app: &AppHandle, id: &str) {
             settings::set_visualizer_enabled(app, !settings::visualizer_enabled(app));
             crate::visualizer::reload(app); // liga ou desliga na hora
         }
+        ID_VIZ_BARS | ID_VIZ_COVER | ID_VIZ_SCROLL => {
+            let (key, now) = match id {
+                ID_VIZ_BARS => ("vizBars", settings::viz_style(app).bars),
+                ID_VIZ_COVER => ("vizCover", settings::viz_style(app).cover),
+                _ => ("vizScroll", settings::viz_style(app).scroll),
+            };
+            settings::set_viz_flag(app, key, !now);
+            crate::visualizer::apply_style(app);
+        }
         ID_LOCKKEYS => {
             settings::set_lock_keys_enabled(app, !settings::lock_keys_enabled(app));
             crate::lockkeys::apply(app); // instala ou remove o gancho na hora
@@ -517,6 +546,12 @@ fn on_menu(app: &AppHandle, id: &str) {
                 i18n::set_language(app, choice);
             } else if let Some(pos) = id.strip_prefix(PREFIX_VIZ_POS).filter(|p| settings::VIZ_POSITIONS.contains(p)) {
                 settings::set_visualizer_position(app, pos);
+            } else if let Some(text) = id.strip_prefix(PREFIX_VIZ_TEXT).filter(|t| settings::VIZ_TEXTS.contains(t)) {
+                settings::set_viz_text(app, text);
+                crate::visualizer::apply_style(app);
+            } else if let Some(size) = id.strip_prefix(PREFIX_VIZ_SIZE).filter(|s| settings::VIZ_SIZES.contains(s)) {
+                settings::set_viz_size(app, size);
+                crate::visualizer::apply_style(app);
             } else if let Some(app_id) = id.strip_prefix(PREFIX_IGNORE) {
                 media::toggle_ignored(app, app_id);
             } else if let Some(choice) = id.strip_prefix(PREFIX_ACCENT) {

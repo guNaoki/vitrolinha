@@ -107,6 +107,12 @@ export const onPopupKind = (cb: (k: PopupKind) => void): Promise<UnlistenFn> =>
 export const onViz = (cb: (bands: number[]) => void): Promise<UnlistenFn> =>
   listen<number[]>("viz", (e) => cb(e.payload));
 
+/** Estilo do widget da barra de tarefas (o que ele mostra); o Rust avisa a cada mudança no menu. */
+export type VizStyle = { bars: boolean; cover: boolean; text: "off" | "title" | "both"; size: "compact" | "normal" | "wide"; scroll: boolean };
+export const getVizStyle = () => invoke<VizStyle>("get_viz_style");
+export const onVizStyle = (cb: (s: VizStyle) => void): Promise<UnlistenFn> =>
+  listen<VizStyle>("viz-style", (e) => cb(e.payload));
+
 /** Cor de destaque escolhida à mão ("#rrggbb") ou nenhuma (da capa / âmbar); menu da bandeja. */
 export const getAccent = () => invoke<string | null>("get_accent");
 export const onAccent = (cb: (c: string | null) => void): Promise<UnlistenFn> =>

@@ -148,8 +148,56 @@ export class OptionsKit {
       // Misto: interruptores e ações primeiro, grupos menores depois.
       const order = { check: 0, item: 1, sub: 2, separator: 3 } as const;
       const sorted = [...kids].sort((a, b) => order[a.kind] - order[b.kind]);
+      if (g.id === "visualizer") surface.append(this.vizPreview(g));
       surface.append(...this.entries(sorted));
     }
+    return box;
+  }
+
+  /**
+   * Prévia do widget da barra de tarefas: uma faixa de barra com a bandeja à direita e o widget como
+   * ficará (capa, nome da música, barrinhas), no lugar e na largura escolhidos.
+   */
+  private vizPreview(g: Sub): HTMLElement {
+    const flag = (id: string) => g.children.some((c) => c.kind === "check" && c.id === id && c.checked);
+    const pick = (sub: string, fallback: string) => {
+      const group = g.children.find((c): c is Sub => c.kind === "sub" && c.id === sub);
+      const on = group?.children.find((c): c is Check => c.kind === "check" && c.checked);
+      return on ? on.id.slice(on.id.lastIndexOf(":") + 1) : fallback;
+    };
+    const text = pick("viz-text", "off");
+    const cover = flag("viz-cover");
+    const bars = flag("viz-bars") || (!cover && text === "off");
+    const live = flag("viz");
+
+    const box = el("div", "vp");
+    box.dataset.where = pick("viz-position", "right");
+    if (!live) box.dataset.off = "";
+    const strip = el("div", "vp-taskbar");
+    const widget = el("div", "vp-widget");
+    widget.toggleAttribute("data-bare", text === "off" && !cover);
+    if (cover) widget.append(el("i", "vp-cover"));
+    if (text !== "off") {
+      const words = el("div", "vp-text");
+      words.dataset.size = pick("viz-size", "normal");
+      words.append(text_("b", "", t("Nome da música")));
+      if (text === "both") words.append(text_("span", "", t("Artista")));
+      widget.append(words);
+    }
+    if (bars) {
+      const eq = el("div", "vp-bars");
+      [8, 14, 10, 17, 12, 7, 15, 9, 13, 6].forEach((h, i) => {
+        const bar = el("i", "");
+        bar.style.setProperty("--h", `${h}px`);
+        bar.style.setProperty("--d", `${(i % 5) * 0.13}s`);
+        eq.append(bar);
+      });
+      widget.append(eq);
+    }
+    const tray = el("div", "vp-tray");
+    tray.append(el("i", ""), el("i", ""), el("i", ""));
+    strip.append(widget, tray);
+    box.append(strip, text_("span", "vp-note", t(live ? "Assim aparece na barra de tarefas, enquanto toca" : "Desligado: nada aparece na barra de tarefas")));
     return box;
   }
 
@@ -377,6 +425,7 @@ function el(tag: string, cls: string): HTMLElement {
   return e;
 }
 
+const text_ = text;
 function text(tag: string, cls: string, content: string): HTMLElement {
   const e = el(tag, cls);
   e.textContent = content;

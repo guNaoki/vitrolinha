@@ -99,6 +99,13 @@ const syncCrackle = () => crackle.sync(crackleLevel, current?.status === "playin
 
 /** Abaixo disso (largura/altura) o layout vira "alto": monitor vertical, quadrado... */
 const TALL_BELOW = 1.2;
+/** Na moldura, a partir daqui (largura/altura) o layout vira "faixa": janela larga e baixa. */
+const STRIP_FROM = 2.15;
+/** Altura mínima do palco na faixa (em unidades do palco); mais baixa que isso, o palco encolhe. */
+const STRIP_MIN_H = 300;
+/** Medidas do disco em coordenadas do toca-discos (ver panel.css): diâmetro do prato e alcance do braço. */
+const PLATTER = 1160;
+const ARM_REACH = 760;
 
 /**
  * Ajusta o palco à janela (qualquer resolução/DPI).
@@ -114,15 +121,44 @@ function fit() {
   const pad = deck ? bezel + 6 : 0; // folga entre a borda da placa e o palco
   const availW = innerWidth - 2 * pad;
   const availH = innerHeight - 2 * pad;
-  const s = tall ? innerWidth / REF_W : Math.min(availW / REF_W, availH / REF_H);
-  const stageH = tall ? innerHeight / s : REF_H;
+  const strip = deck && availW / availH >= STRIP_FROM;
+  let s: number;
+  let stageH: number;
+  if (tall) {
+    s = innerWidth / REF_W;
+    stageH = innerHeight / s;
+  } else if (strip) {
+    // Faixa: a escala vem da largura e o palco ganha a altura que sobrar (como no layout alto, na outra direção).
+    stageH = Math.max(STRIP_MIN_H, availH / (availW / REF_W));
+    s = Math.min(availW / REF_W, availH / stageH);
+  } else {
+    s = Math.min(availW / REF_W, availH / REF_H);
+    stageH = REF_H;
+  }
   const root = document.documentElement.style;
   root.setProperty("--s", String(s));
   root.setProperty("--stage-h", `${stageH}px`);
   root.setProperty("--bezel", `${bezel}px`);
   root.setProperty("--tx", `${tall ? 0 : pad + (availW - REF_W * s) / 2}px`);
-  root.setProperty("--ty", `${tall ? 0 : pad + (availH - REF_H * s) / 2}px`);
-  document.body.dataset.layout = tall ? "tall" : "wide";
+  root.setProperty("--ty", `${tall ? 0 : pad + (availH - stageH * s) / 2}px`);
+  if (strip) {
+    // Disco à esquerda ocupando 90% da altura; o texto começa depois do braço; a letra, numa coluna à direita.
+    const disc = stageH * 0.9;
+    const k = disc / PLATTER;
+    const cx = disc / 2 + 20;
+    const infoX = cx + ARM_REACH * k + 20;
+    const rest = REF_W - infoX - 44;
+    const infoW = rest * 0.54;
+    root.setProperty("--tt-s", String(k));
+    root.setProperty("--tt-x", `${cx - 420}px`);
+    root.setProperty("--tt-y", `${stageH / 2 - 420}px`);
+    root.setProperty("--info-x", `${infoX}px`);
+    root.setProperty("--info-w", `${infoW}px`);
+    root.setProperty("--lyr-x", `${infoX + infoW + 28}px`);
+    root.setProperty("--lyr-w", `${REF_W - 44 - (infoX + infoW + 28)}px`);
+  }
+  document.body.dataset.layout = tall ? "tall" : strip ? "strip" : "wide";
+  document.body.toggleAttribute("data-short", strip && stageH < 380);
 }
 
 /** Pular: o relógio muda na hora; a fonte confirma (ou recusa) depois. */

@@ -311,6 +311,49 @@ pub fn set_visualizer_position(app: &AppHandle, pos: &str) {
     set(app, "visualizerPosition", json!(pos));
 }
 
+/// Como o widget da barra de tarefas se mostra: barrinhas, capa, texto (nome da música e artista),
+/// largura do texto e se o texto longo rola. O padrão é o de antes: só as barrinhas.
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VizStyle {
+    pub bars: bool,
+    pub cover: bool,
+    /// "off" | "title" | "both" (título e artista)
+    pub text: String,
+    /// "compact" | "normal" | "wide"
+    pub size: String,
+    pub scroll: bool,
+}
+pub const VIZ_TEXTS: [&str; 3] = ["off", "title", "both"];
+pub const VIZ_SIZES: [&str; 3] = ["compact", "normal", "wide"];
+pub fn viz_style(app: &AppHandle) -> VizStyle {
+    let pick = |key: &str, allowed: &[&str], default: &str| {
+        get::<String>(app, key).filter(|v| allowed.contains(&v.as_str())).unwrap_or_else(|| default.into())
+    };
+    let mut style = VizStyle {
+        bars: get(app, "vizBars").unwrap_or(true),
+        cover: get(app, "vizCover").unwrap_or(false),
+        text: pick("vizText", &VIZ_TEXTS, "off"),
+        size: pick("vizSize", &VIZ_SIZES, "normal"),
+        scroll: get(app, "vizScroll").unwrap_or(true),
+    };
+    // Tudo desligado não mostraria nada: volta para as barrinhas.
+    if !style.bars && !style.cover && style.text == "off" {
+        style.bars = true;
+    }
+    style
+}
+/// `key`: "vizBars", "vizCover" ou "vizScroll".
+pub fn set_viz_flag(app: &AppHandle, key: &str, on: bool) {
+    set(app, key, json!(on));
+}
+pub fn set_viz_text(app: &AppHandle, text: &str) {
+    set(app, "vizText", json!(text));
+}
+pub fn set_viz_size(app: &AppHandle, size: &str) {
+    set(app, "vizSize", json!(size));
+}
+
 /// Aviso das teclas Caps/Num/Scroll Lock no popup (padrão: sim).
 pub fn lock_keys_enabled(app: &AppHandle) -> bool {
     get(app, "lockKeys").unwrap_or(false)

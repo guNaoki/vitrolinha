@@ -539,3 +539,131 @@ body {
     fill: Highlight;
   }
 }
+
+/* ---------- Prévia do widget da barra de tarefas ---------- */
+.page .vp {
+  display: grid;
+  gap: 8px;
+}
+.vp-taskbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  padding: 0 14px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: linear-gradient(#0a0705, #120d09);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.8),
+    0 1px 0 rgba(255, 240, 210, 0.06);
+}
+/* Onde o widget fica na barra: perto da bandeja (direita), no centro ou à esquerda. */
+.vp[data-where="left"] .vp-widget {
+  margin-right: auto;
+}
+.vp[data-where="center"] .vp-widget {
+  margin: 0 auto;
+}
+.vp[data-where="right"] .vp-widget {
+  margin-left: auto;
+}
+.vp[data-off] .vp-widget {
+  opacity: 0.25;
+}
+.vp-widget {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: rgba(14, 10, 7, 0.85);
+  box-shadow: inset 0 0 0 1px rgba(255, 240, 210, 0.12);
+  transition: opacity 0.2s ease;
+}
+.vp-widget[data-bare] {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.vp-cover {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #120c07 0 16%, transparent 17%),
+    conic-gradient(var(--amber), #6b4f26, var(--amber), #6b4f26, var(--amber));
+}
+.vp-text {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vp-text[data-size="compact"] {
+  width: 64px;
+}
+.vp-text[data-size="normal"] {
+  width: 104px;
+}
+.vp-text[data-size="wide"] {
+  width: 150px;
+}
+.vp-text b {
+  display: block;
+  font: 500 11px/1.15 var(--ui);
+  color: var(--cream);
+}
+.vp-text span {
+  display: block;
+  font: 10px/1.15 var(--ui);
+  color: var(--cream-dim);
+}
+.vp-bars {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  width: 40px;
+  height: 18px;
+}
+.vp-bars i {
+  flex: 1;
+  height: var(--h);
+  border-radius: 1px;
+  background: var(--amber);
+  transform-origin: bottom;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vp:not([data-off]) .vp-bars i {
+    animation: vp-eq 1.1s ease-in-out infinite alternate;
+    animation-delay: var(--d);
+  }
+}
+@keyframes vp-eq {
+  to {
+    transform: scaleY(0.45);
+  }
+}
+.vp-tray {
+  display: flex;
+  gap: 6px;
+  opacity: 0.45;
+}
+.vp-tray i {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: rgba(255, 240, 210, 0.4);
+}
+.vp-note {
+  font: 12px/1.3 var(--ui);
+  color: var(--cream-dim);
+}
+/* Teclas com a "faixa" desenhada (texto e largura do widget). */
+.page .chip.tile .g-strip {
+  width: 78px;
+  height: 36px;
+}

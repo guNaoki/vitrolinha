@@ -1,11 +1,17 @@
-// Visualizador da barra de tarefas: desenha as barrinhas que o Rust manda (visualizer.rs).
+// Widget da barra de tarefas: barrinhas que dançam (visualizer.rs manda os níveis), mais a capa e o
+// nome da música, conforme o estilo escolhido nas configurações.
 import "./lib/dev-mock";
 import { applyAccent, initAccent } from "./lib/accent";
-import { getState, onNowPlaying, onViz } from "./lib/ipc";
+import { setCover } from "./lib/disc";
+import { getState, getVizStyle, onNowPlaying, onViz, onVizStyle, type VizStyle } from "./lib/ipc";
+import type { NowPlaying } from "./lib/state";
 
-const canvas = document.getElementById("viz") as HTMLCanvasElement;
+const $ = (id: string) => document.getElementById(id)!;
+const canvas = $("viz") as HTMLCanvasElement;
 const ctx = canvas.getContext("2d")!;
 let bands: number[] = [];
+let style: VizStyle = { bars: true, cover: false, text: "off", size: "normal", scroll: true };
+let playing: NowPlaying | null = null;
 
 function size() {
   const dpr = window.devicePixelRatio || 1;
@@ -18,7 +24,7 @@ function draw() {
   const h = canvas.height;
   ctx.clearRect(0, 0, w, h);
   const n = bands.length;
-  if (!n) return;
+  if (!n || !style.bars) return;
   const color = getComputedStyle(document.documentElement).getPropertyValue("--amber").trim() || "#e8a33d";
   const gap = w / n;
   const bar = gap * 0.6;
@@ -35,9 +41,58 @@ function draw() {
   ctx.globalAlpha = 1;
 }
 
+/** Texto maior que a caixa: rola até o fim e volta (ou fica cortado com "…" se o rolar estiver desligado). */
+function fit(row: HTMLElement) {
+  const span = row.firstElementChild as HTMLElement;
+  row.removeAttribute("data-marquee");
+  span.style.removeProperty("--dx");
+  const extra = span.offsetWidth - row.clientWidth;
+  if (!style.scroll || extra <= 1) return;
+  row.setAttribute("data-marquee", "");
+  span.style.setProperty("--dx", `-${extra}px`);
+  span.style.setProperty("--dur", `${Math.max(4, extra / 18 + 3).toFixed(1)}s`);
+}
+
+function render() {
+  const bare = style.text === "off" && !style.cover;
+  $("w").toggleAttribute("data-bare", bare);
+  $("cover").hidden = !style.cover;
+  $("txt").hidden = style.text === "off";
+  $("artist-row").hidden = style.text !== "both";
+  canvas.hidden = !style.bars;
+  if (playing) {
+    $("title").textContent = playing.title || "—";
+    $("artist").textContent = playing.artist;
+    setCover($("cover"), playing.artworkPath);
+    applyAccent(playing.accentColor);
+  }
+  size();
+  if (style.text !== "off") {
+    fit($("title").parentElement!);
+    fit($("artist").parentElement!);
+  }
+  draw();
+}
+
 initAccent();
-void onNowPlaying((s) => applyAccent(s.accentColor));
-void getState().then((s) => s && applyAccent(s.accentColor));
+void onNowPlaying((s) => {
+  playing = s;
+  render();
+});
+void onVizStyle((s) => {
+  style = s;
+  render();
+});
+void getVizStyle().then((s) => {
+  style = s;
+  render();
+});
+void getState().then((s) => {
+  if (s) {
+    playing = s;
+    render();
+  }
+});
 size();
 addEventListener("resize", () => {
   size();

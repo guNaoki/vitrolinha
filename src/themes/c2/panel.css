@@ -1291,3 +1291,96 @@ body:has(.options.show) .disc-spin,
 body:has(.options.show) .arm-art {
   animation-play-state: paused !important;
 }
+
+/* ---------- Layout em faixa (moldura de janela larga e baixa) ---------- */
+/* O palco tem 1280 de largura e altura --stage-h (≈ 300–540): o disco ocupa a altura toda à esquerda, o
+   texto e os controles ficam no meio e a letra numa coluna à direita. As medidas vêm do JS (panel.ts, fit). */
+html[data-frame="deck"] body[data-layout="strip"] .turntable {
+  transform-origin: 420px 420px;
+  transform: translate(var(--tt-x), var(--tt-y)) scale(var(--tt-s));
+}
+html[data-frame="deck"] body[data-layout="strip"] .info {
+  left: var(--info-x);
+  top: 34px;
+  width: var(--info-w);
+  height: auto;
+  max-height: calc(var(--stage-h) - 120px);
+}
+html[data-frame="deck"] body[data-layout="strip"] .eyebrow {
+  font-size: 12px;
+}
+html[data-frame="deck"] body[data-layout="strip"] .info h1 {
+  margin-top: 6px;
+  font-size: 38px;
+  -webkit-line-clamp: 2;
+}
+html[data-frame="deck"] body[data-layout="strip"] .info h1.long {
+  font-size: 32px;
+}
+html[data-frame="deck"] body[data-layout="strip"] .info h1.longer {
+  font-size: 26px;
+}
+html[data-frame="deck"] body[data-layout="strip"] .artist {
+  margin-top: 6px;
+  font-size: 22px;
+}
+html[data-frame="deck"] body[data-layout="strip"] .album {
+  font-size: 15px;
+}
+body[data-short] .album {
+  display: none; /* sem altura para o álbum */
+}
+html[data-frame="deck"] body[data-layout="strip"] .seek {
+  margin-top: 8px;
+}
+html[data-frame="deck"] body[data-layout="strip"] .controls {
+  left: var(--info-x);
+  right: auto;
+  bottom: 20px;
+  gap: 12px;
+}
+html[data-frame="deck"] body[data-layout="strip"] .controls button {
+  width: 44px;
+  height: 44px;
+}
+html[data-frame="deck"] body[data-layout="strip"] .controls button.primary {
+  width: 52px;
+  height: 52px;
+}
+html[data-frame="deck"] body[data-layout="strip"] .controls button.mini {
+  width: 36px;
+  height: 36px;
+}
+html[data-frame="deck"] body[data-layout="strip"] .lyrics {
+  left: var(--lyr-x);
+  top: 64px;
+  width: var(--lyr-w);
+}
+html[data-frame="deck"] body[data-layout="strip"] .lyrics .s0 {
+  font-size: 26px;
+  line-height: 1.2;
+}
+html[data-frame="deck"] body[data-layout="strip"] .lyrics .s1 {
+  font-size: 17px;
+}
+/* Barra de cima compacta no canto direito (em px reais): não cobre o texto numa janela baixa. */
+body[data-layout="strip"] .chrome {
+  height: 44px;
+  padding: 8px calc(var(--bezel, 12px) + 10px) 0 0;
+  justify-content: flex-end;
+  gap: 6px;
+}
+body[data-layout="strip"] .chrome button {
+  width: 32px;
+  height: 32px;
+}
+body[data-layout="strip"] .chrome svg {
+  width: 17px;
+  height: 17px;
+}
+body[data-layout="strip"] .chrome .volume {
+  margin-left: 6px;
+}
+body[data-layout="strip"] .chrome .volume input[type="range"] {
+  width: 56px;
+}

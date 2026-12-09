@@ -150,6 +150,12 @@ fn get_accent(app: tauri::AppHandle) -> Option<String> {
     settings::accent_custom(&app)
 }
 
+/// Estilo do widget da barra de tarefas; mudanças chegam pelo evento `viz-style`.
+#[tauri::command]
+fn get_viz_style(app: tauri::AppHandle) -> settings::VizStyle {
+    settings::viz_style(&app)
+}
+
 /// Brilho do fundo e granulado do painel; mudanças chegam pelo evento `look`.
 #[tauri::command]
 fn get_look(app: tauri::AppHandle) -> settings::Look {
@@ -209,6 +215,7 @@ fn main() {
             get_vinyl,
             get_accent,
             get_look,
+            get_viz_style,
             set_look,
             get_lang,
             get_menu,

@@ -31,6 +31,9 @@ const LINE: Record<string, string> = {
   fill: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   history: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   "clear-history": '<path d="M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7M10.5 11v5M13.5 11v5"/>',
+  "viz-bars": '<path d="M6 18v-5M10 18V7M14 18v-8M18 18V5"/>',
+  "viz-cover": '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/><path d="M12 3.5v0"/>',
+  "viz-scroll": '<path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/>',
   logs: '<path d="M7 3.5h7l4 4V20.5H7z"/><path d="M14 3.5v4h4M9.5 12h5M9.5 15.5h5"/>',
   quit: '<path d="M10 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H10M15 8l4 4-4 4M19 12H9.5"/>',
 };
@@ -114,6 +117,22 @@ export function glyphFor(id: string, label: string): { el: Element; tile: boolea
   // Opções de interruptor e ações: ícone de traço.
   if (LINE[id]) return { el: svg("0 0 24 24", LINE[id], "g-lead"), tile: false };
   if (id === "viz") return { el: svg("0 0 24 24", LINE.visualizer, "g-lead"), tile: false };
+
+  // Widget da barra de tarefas: a "faixa" com o que cada escolha mostra.
+  if (id.startsWith("viz-text:")) {
+    const kind = id.slice(9);
+    const lines =
+      kind === "title"
+        ? '<path d="M17 12h22" stroke-width="2.4"/>'
+        : kind === "both"
+          ? '<path d="M17 9.5h22" stroke-width="2.4"/><path d="M17 15h14" opacity=".6"/>'
+          : "";
+    return { el: svg("0 0 52 24", `<rect x="2" y="2" width="48" height="20" rx="5" opacity=".5"/><circle cx="10" cy="12" r="3.4"/>${lines}`, "g-tile g-strip"), tile: true };
+  }
+  if (id.startsWith("viz-size:")) {
+    const w = { compact: 22, normal: 34, wide: 46 }[id.slice(9)] ?? 34;
+    return { el: svg("0 0 52 24", `<rect x="2" y="2" width="48" height="20" rx="5" opacity=".3"/><path d="M${6} 12h${w}" stroke-width="3"/>`, "g-tile g-strip"), tile: true };
+  }
 
   // Fonte de mídia e apps ignorados.
   if (id.startsWith("source:")) {
