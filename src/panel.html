@@ -193,7 +193,7 @@
         </svg>
         <svg class="i-grow" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="1.5" /></svg>
       </button>
-      <!-- Volume do sistema: botão de mudo + controle deslizante (roda do mouse também) -->
+      <!-- Volume da música (ou do computador): botão de mudo + controle deslizante (roda do mouse também) -->
       <div class="volume" id="volume" hidden>
         <button type="button" id="btn-mute" aria-label="Silenciar" title="Silenciar">
           <svg class="i-on" viewBox="0 0 24 24" aria-hidden="true">
@@ -204,6 +204,7 @@
           </svg>
         </button>
         <input type="range" id="vol" min="0" max="100" step="1" value="50" aria-label="Volume" />
+        <span class="vol-app" aria-hidden="true"></span>
       </div>
     </div>
     <!-- Aviso rápido (ex.: cartão salvo) -->

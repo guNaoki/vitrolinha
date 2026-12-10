@@ -28,9 +28,10 @@ the Windows language, or pick one in the tray menu).
 - **"Listening to" on your Discord profile** (optional) and an **OBS overlay** (optional)
 - **Shuffle and repeat** in the popup and the panel, when the player offers them
 - **Ignore apps**: pick which players Vitrolinha should never show
-- **Taskbar visualizer** (optional): bars that dance with the sound, next to the tray, in the record's color
+- **Taskbar widget** (optional): song name, cover, buttons and bars that dance with the sound, in the record's color; the mouse wheel changes the volume
+- **Volume panel with a per-app mixer** (optional), replacing the Windows one
 - **Caps, Num and Scroll Lock alert** (optional, off by default)
-- System volume (small, in the top bar), media source filter (e.g. YouTube Music only), global shortcuts
+- Volume of the music app only (in the top bar), media source filter (e.g. YouTube Music only), global shortcuts
 - Options grouped by function, in a dedicated **settings window** (the panel's three-lines button, or tray → Settings…) and in the tray menu; the moon drawer on the panel keeps the sleep timer and media source at hand
 
 ## Install
@@ -129,9 +130,9 @@ The diagnostic log stays on this computer. Share cards are made and saved locall
 you paste them.
 
 The visualizer (off by default) listens to the audio your PC plays only to draw the bars: the capture
-is analyzed on the fly, in memory, and nothing is recorded or sent. The lock-key alert (off by
-default) installs a Windows keyboard hook that looks only at Caps, Num and Scroll Lock; what you type
-is never read or stored.
+is analyzed on the fly, in memory, and nothing is recorded or sent. The lock-key alert and the
+volume panel (both off by default) install a Windows keyboard hook that looks only at Caps, Num and
+Scroll Lock and the volume keys; what you type is never read or stored.
 
 The Discord call (off by default) talks only to the Discord app on your own computer. On the network:
 exchanging the authorization code for a token (discord.com) and profile pictures, which the panel loads

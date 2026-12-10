@@ -19,7 +19,9 @@ use windows::Win32::Media::Audio::{
     AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_LOOPBACK,
 };
 use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CoTaskMemFree, CLSCTX_ALL, COINIT_MULTITHREADED};
-use windows::Win32::UI::WindowsAndMessaging::{FindWindowExW, FindWindowW, GetWindowRect};
+use windows::Win32::UI::WindowsAndMessaging::{
+    FindWindowExW, FindWindowW, GetWindowRect, SetWindowPos, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+};
 
 use crate::{fullscreen, media, settings};
 
@@ -35,6 +37,8 @@ const PAD: f64 = 6.0;
 const COVER_W: f64 = 24.0;
 const GAP: f64 = 8.0;
 const BARS_W: f64 = 64.0;
+/// Três botões de 22px com 3px entre eles.
+const CONTROLS_W: f64 = 72.0;
 
 /// Largura lógica da janela para o estilo escolhido (deve bater com o CSS de `viz.html`).
 fn width_for(style: &settings::VizStyle) -> f64 {
@@ -44,10 +48,11 @@ fn width_for(style: &settings::VizStyle) -> f64 {
         (_, "wide") => 240.0,
         _ => 160.0,
     };
-    if style.text == "off" && !style.cover {
+    if style.text == "off" && !style.cover && !style.controls {
         return BARS_ONLY_W;
     }
-    let parts = [(style.cover, COVER_W), (text_w > 0.0, text_w), (style.bars, BARS_W)];
+    let parts =
+        [(style.cover, COVER_W), (text_w > 0.0, text_w), (style.controls, CONTROLS_W), (style.bars, BARS_W)];
     let shown: Vec<f64> = parts.iter().filter(|(on, _)| *on).map(|(_, w)| *w).collect();
     2.0 * PAD + shown.iter().sum::<f64>() + GAP * (shown.len().saturating_sub(1)) as f64
 }
@@ -58,6 +63,16 @@ pub fn apply_style(app: &AppHandle) {
     let _ = app.emit_to(LABEL, "viz-style", style);
     if let Some(win) = app.get_webview_window(LABEL) {
         place(app, &win);
+    }
+}
+/// De quanto em quanto tempo o widget volta para cima da barra de tarefas.
+const RAISE_EVERY: Duration = Duration::from_millis(250);
+
+/// A barra de tarefas também é "sempre no topo" e passa por cima quando é clicada. O
+/// `set_always_on_top` do Tauri não faz nada se a janela já está marcada assim, por isso a chamada direta.
+fn raise(win: &WebviewWindow) {
+    if let Ok(hwnd) = win.hwnd() {
+        let _ = unsafe { SetWindowPos(HWND(hwnd.0), Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE) };
     }
 }
 /// Amostras por FFT (potência de 2).
@@ -97,8 +112,11 @@ fn close_window(app: &AppHandle) {
     }
 }
 
-fn playing(app: &AppHandle) -> bool {
-    app.state::<media::SharedState>().now.lock().unwrap().as_ref().is_some_and(|n| n.status == "playing")
+/// ("playing" | "paused" | ...) da faixa atual, se há uma com título.
+fn status(app: &AppHandle) -> Option<String> {
+    let state = app.state::<media::SharedState>();
+    let now = state.now.lock().unwrap();
+    now.as_ref().filter(|n| !n.title.is_empty()).map(|n| n.status.to_string())
 }
 
 fn run(app: AppHandle, generation: u64) {
@@ -110,10 +128,16 @@ fn run(app: AppHandle, generation: u64) {
     let mut shown = false;
     let mut last_place = Instant::now() - Duration::from_secs(10);
     let mut last_frame = Instant::now();
-    let mut bars = true; // o widget mostra as barrinhas? (sem elas não há captura de áudio)
+    let mut style = settings::viz_style(&app);
+    let mut last_raise = Instant::now();
 
     while !stale(&app, generation) {
-        let active = playing(&app) && fullscreen::suppress_reason().is_none();
+        let status = status(&app);
+        let playing = status.as_deref() == Some("playing");
+        // Se dá para clicar nele, o widget continua na barra pausado (para voltar a tocar por ali).
+        let paused = status.as_deref() == Some("paused");
+        let wanted = playing || (paused && style.interactive() && !style.hide_paused);
+        let active = wanted && !(settings::hide_in_fullscreen(&app) && fullscreen::suppress_reason().is_some());
         if !active {
             // Parado, pausado ou com uma tela cheia na frente: nada de captura, janela escondida.
             capture = None;
@@ -125,6 +149,7 @@ fn run(app: AppHandle, generation: u64) {
                 shown = false;
             }
             thread::sleep(Duration::from_millis(750)); // ocioso: sem pressa para voltar
+            style = settings::viz_style(&app);
             continue;
         }
 
@@ -136,11 +161,10 @@ fn run(app: AppHandle, generation: u64) {
             }
         }
         let w = win.as_ref().unwrap();
-        // A barra de tarefas também é "sempre no topo": repete a posição e o topo de tempos em tempos.
+        // Repete a posição de tempos em tempos (a bandeja muda de largura).
         if !shown || last_place.elapsed() > Duration::from_secs(1) {
             place(&app, w);
-            bars = settings::viz_style(&app).bars;
-            let _ = w.set_always_on_top(true);
+            style = settings::viz_style(&app);
             if !shown {
                 crate::windows::set_memory_low(w, false);
                 let _ = w.show();
@@ -148,9 +172,13 @@ fn run(app: AppHandle, generation: u64) {
             }
             last_place = Instant::now();
         }
+        if last_raise.elapsed() >= RAISE_EVERY {
+            raise(w);
+            last_raise = Instant::now();
+        }
 
-        if !bars {
-            // Só capa e texto: não precisa ouvir o áudio do computador.
+        if !style.bars || !playing {
+            // Pausado ou sem barrinhas: não precisa ouvir o áudio do computador.
             capture = None;
             thread::sleep(Duration::from_millis(250));
             continue;
@@ -206,7 +234,8 @@ fn create_window(app: &AppHandle) -> Option<WebviewWindow> {
         .build();
     match built {
         Ok(w) => {
-            let _ = w.set_ignore_cursor_events(true); // deixa o mouse passar para a barra de tarefas
+            // Sem nenhuma função de clique, o mouse passa direto para a barra de tarefas.
+            let _ = w.set_ignore_cursor_events(!settings::viz_style(app).interactive());
             Some(w)
         }
         Err(e) => {
@@ -229,37 +258,73 @@ fn class_rect(parent: Option<HWND>, class: windows::core::PCWSTR) -> Option<RECT
     }
 }
 
-/// Põe a janela dentro da barra de tarefas: perto da bandeja (padrão), à esquerda ou no centro.
+/// Barras de tarefas do Windows: a principal primeiro, depois a de cada outra tela.
+pub fn taskbars() -> Vec<HWND> {
+    let mut list = Vec::new();
+    unsafe {
+        if let Ok(main) = FindWindowW(w!("Shell_TrayWnd"), None) {
+            list.push(main);
+        }
+        let mut previous = None;
+        while let Ok(other) = FindWindowExW(None, previous, w!("Shell_SecondaryTrayWnd"), None) {
+            if other.is_invalid() || list.len() > 8 {
+                break;
+            }
+            list.push(other);
+            previous = Some(other);
+        }
+    }
+    list
+}
+
+/// Põe a janela dentro da barra de tarefas escolhida: perto da bandeja (padrão), à esquerda ou no centro.
 /// Com a barra na lateral, fica no pé dela.
 fn place(app: &AppHandle, win: &WebviewWindow) {
-    let k = win
-        .current_monitor()
-        .ok()
-        .flatten()
-        .or_else(|| app.primary_monitor().ok().flatten())
-        .map_or(1.0, |m| m.scale_factor());
-    let (w, h) = ((width_for(&settings::viz_style(app)) * k).round() as i32, (WIN_H * k).round() as i32);
-    let _ = win.set_size(PhysicalSize::new(w as u32, h as u32));
-
-    let Some(bar) = class_rect(None, w!("Shell_TrayWnd")) else { return };
+    let list = taskbars();
+    let index = settings::viz_monitor(app).min(list.len().saturating_sub(1));
+    let Some(&taskbar) = list.get(index) else { return };
+    let mut bar = RECT::default();
+    if unsafe { GetWindowRect(taskbar, &mut bar) }.is_err() {
+        return;
+    }
     let (bw, bh) = (bar.right - bar.left, bar.bottom - bar.top);
+    // Escala da tela onde a barra está.
+    let (cx, cy) = (bar.left + bw / 2, bar.top + bh / 2);
+    let k = app
+        .available_monitors()
+        .unwrap_or_default()
+        .iter()
+        .find(|m| {
+            let (p, s) = (m.position(), m.size());
+            cx >= p.x && cx < p.x + s.width as i32 && cy >= p.y && cy < p.y + s.height as i32
+        })
+        .map_or(1.0, |m| m.scale_factor());
+
+    let style = settings::viz_style(app);
+    let _ = win.set_ignore_cursor_events(!style.interactive());
+    let (w, h) = ((width_for(&style) * k).round() as i32, (WIN_H * k).round() as i32);
+    let _ = win.set_size(PhysicalSize::new(w as u32, h as u32));
+    let offset = (style.offset.parse::<f64>().unwrap_or(0.0) * k) as i32;
+
     let (x, y) = if bw >= bh {
-        // Barra horizontal (embaixo ou em cima).
-        let tray_left = unsafe { FindWindowW(w!("Shell_TrayWnd"), None).ok() }
-            .and_then(|tray| class_rect(Some(tray), w!("TrayNotifyWnd")))
+        // Barra horizontal (embaixo ou em cima). Só a principal tem a bandeja como janela própria;
+        // nas outras, o relógio ocupa os últimos ~120px.
+        let tray_left = class_rect(Some(taskbar), w!("TrayNotifyWnd"))
             .map(|r| r.left)
             .filter(|l| *l > bar.left + bw / 2) // a bandeja fica na metade da direita
-            .unwrap_or(bar.right - (320.0 * k) as i32);
+            .unwrap_or(bar.right - ((if index == 0 { 320.0 } else { 120.0 }) * k) as i32);
         let x = match settings::visualizer_position(app).as_str() {
-            "left" => bar.left + (16.0 * k) as i32,
-            "center" => bar.left + (bw - w) / 2,
-            _ => tray_left - w - (12.0 * k) as i32,
+            "left" => bar.left + (16.0 * k) as i32 + offset,
+            "center" => bar.left + (bw - w) / 2 + offset,
+            _ => tray_left - w - (12.0 * k) as i32 - offset,
         };
         (x, bar.top + (bh - h) / 2)
     } else {
-        (bar.left + (bw - w) / 2, bar.bottom - h - (16.0 * k) as i32)
+        (bar.left + (bw - w) / 2, bar.bottom - h - (16.0 * k) as i32 - offset)
     };
     let _ = win.set_position(PhysicalPosition::new(x, y));
+    // DPI diferente entre telas: o Windows pode reescalar ao cruzar, então repete o tamanho.
+    let _ = win.set_size(PhysicalSize::new(w as u32, h as u32));
 }
 
 // ---------------------------------------------------------------- captura

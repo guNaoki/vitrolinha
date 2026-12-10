@@ -17,6 +17,7 @@ mod shortcuts;
 mod tray;
 mod i18n;
 mod lockkeys;
+mod mixer;
 mod visualizer;
 mod overlay;
 mod presence;
@@ -151,6 +152,81 @@ fn get_accent(app: tauri::AppHandle) -> Option<String> {
 }
 
 /// Estilo do widget da barra de tarefas; mudanças chegam pelo evento `viz-style`.
+/// Volume de cada app (painel de volume).
+#[tauri::command]
+fn get_mixer(app: tauri::AppHandle) -> Vec<mixer::AppVolume> {
+    mixer::list(media::current_source(&app).as_deref())
+}
+
+/// O volume que a vitrola e o widget controlam.
+#[derive(serde::Serialize)]
+struct PlayerVolume {
+    level: f32,
+    muted: bool,
+    /// Nome do app de música; `None` = volume do computador.
+    app: Option<String>,
+}
+
+/// O app de música, se é só nele que a vitrola mexe e ele está com o som aberto.
+fn music_app(app: &tauri::AppHandle) -> Option<mixer::AppVolume> {
+    if !settings::music_volume(app) {
+        return None;
+    }
+    mixer::music(&media::current_source(app)?)
+}
+
+#[tauri::command]
+fn get_player_volume(app: tauri::AppHandle) -> Option<PlayerVolume> {
+    if let Some(m) = music_app(&app) {
+        return Some(PlayerVolume { level: m.level, muted: m.muted, app: Some(m.name) });
+    }
+    volume::get().map(|v| PlayerVolume { level: v.level, muted: v.muted, app: None })
+}
+
+#[tauri::command]
+fn set_player_volume(app: tauri::AppHandle, level: f32) -> Option<PlayerVolume> {
+    match music_app(&app) {
+        Some(m) => mixer::set(&m.id, level),
+        None => {
+            volume::set(level);
+        }
+    }
+    get_player_volume(app)
+}
+
+#[tauri::command]
+fn toggle_player_mute(app: tauri::AppHandle) -> Option<PlayerVolume> {
+    match music_app(&app) {
+        Some(m) => mixer::toggle_mute(&m.id),
+        None => {
+            volume::toggle_mute();
+        }
+    }
+    get_player_volume(app)
+}
+
+#[tauri::command]
+fn set_app_volume(id: String, level: f32) {
+    mixer::set(&id, level);
+}
+
+#[tauri::command]
+fn toggle_app_mute(id: String) {
+    mixer::toggle_mute(&id);
+}
+
+/// Abre ou fecha o mixer no painel de volume (a janela muda de altura).
+#[tauri::command]
+fn volume_expand(app: tauri::AppHandle, expanded: bool) {
+    popup::trigger_volume(&app, Some(expanded));
+}
+
+/// Clique no widget da barra de tarefas: mostra o popup da faixa.
+#[tauri::command]
+fn show_popup(app: tauri::AppHandle) {
+    popup::trigger(&app);
+}
+
 #[tauri::command]
 fn get_viz_style(app: tauri::AppHandle) -> settings::VizStyle {
     settings::viz_style(&app)
@@ -177,6 +253,9 @@ fn toggle_panel_size(app: tauri::AppHandle) {
 
 fn main() {
     tauri::Builder::default()
+        // Sem isto o motor de janelas lê o teclado "cru" quando uma janela nossa está em foco, e o
+        // Windows deixa de chamar o gancho de teclado do próprio app (teclas de trava e de volume).
+        .device_event_filter(tauri::DeviceEventFilter::Always)
         // Instância única: precisa ser o primeiro plugin. Abrir o app de novo
         // mostra o painel; `vitrolinha.exe --popup` dispara o popup (útil para testar
         // posição/duração e para atalhos do sistema).
@@ -216,6 +295,14 @@ fn main() {
             get_accent,
             get_look,
             get_viz_style,
+            show_popup,
+            get_mixer,
+            get_player_volume,
+            set_player_volume,
+            toggle_player_mute,
+            set_app_volume,
+            toggle_app_mute,
+            volume_expand,
             set_look,
             get_lang,
             get_menu,

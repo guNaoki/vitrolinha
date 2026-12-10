@@ -34,6 +34,18 @@ const LINE: Record<string, string> = {
   "viz-bars": '<path d="M6 18v-5M10 18V7M14 18v-8M18 18V5"/>',
   "viz-cover": '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/><path d="M12 3.5v0"/>',
   "viz-scroll": '<path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/>',
+  "viz-controls": '<path d="M5 7v10M13 7l-6 5 6 5zM16 7v10M20 7v10"/>',
+  "viz-controls-left": '<path d="M4 6v12M9 12h11M13 8l-4 4 4 4"/>',
+  "viz-click": '<path d="M9 9l10 4-4.5 1.5L13 19zM6 4v3M4 6h3M12 5l-1.5 2"/>',
+  "viz-wheel": '<rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 7v4"/>',
+  "viz-pause-overlay": '<circle cx="12" cy="12" r="8.5"/><path d="M10 9v6M14 9v6"/>',
+  "viz-progress": '<path d="M4 16h16" opacity=".4"/><path d="M4 16h9"/><circle cx="13" cy="16" r="2"/>',
+  "viz-centered": '<path d="M5 10v4M9 7v10M13 5v14M17 8v8M21 11v2"/>',
+  "viz-hide-paused": '<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM5 19L19 5"/>',
+  "music-volume": '<path d="M4 9.5h3L11 6v12l-4-3.5H4zM15 16.5a2 2 0 1 0 4 0V8l2 1.5"/>',
+  "volume-flyout": '<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>',
+  "hide-fullscreen": '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
+  "hide-tray": '<rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M8 10l8-6M16 10L8 4"/>',
   logs: '<path d="M7 3.5h7l4 4V20.5H7z"/><path d="M14 3.5v4h4M9.5 12h5M9.5 15.5h5"/>',
   quit: '<path d="M10 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H10M15 8l4 4-4 4M19 12H9.5"/>',
 };
@@ -183,6 +195,14 @@ export function glyphFor(id: string, label: string): { el: Element; tile: boolea
   }
 
   // Tempo do popup: uma barra que enche até a fração dos 6 s.
+  if (id.startsWith("popup-style:")) {
+    const art =
+      id === "popup-style:large"
+        ? '<rect x="2" y="2" width="48" height="20" rx="4" opacity=".5"/><circle cx="12" cy="12" r="7"/><path d="M23 9h14M23 15h9"/>'
+        : '<rect x="9" y="6" width="34" height="12" rx="3" opacity=".5"/><circle cx="15" cy="12" r="3"/><path d="M21 12h11"/><path d="M36 9.5l4 2.5-4 2.5z"/>';
+    return { el: svg("0 0 52 24", art, "g-tile g-strip"), tile: true };
+  }
+
   if (id.startsWith("popup-dur:")) {
     const w = Math.min(1, num(id) / 6000) * 44;
     return {

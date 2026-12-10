@@ -12,6 +12,7 @@ body {
 /* Larguras em px: têm que bater com `width_for` em visualizer.rs. */
 .w {
   box-sizing: border-box;
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -32,6 +33,7 @@ body {
 }
 .cover {
   flex: none;
+  position: relative;
   width: 24px;
   height: 24px;
   border-radius: 50%;
@@ -74,6 +76,45 @@ body {
     transform: translateX(var(--dx, 0));
   }
 }
+/* Botões: 3 × 22px + 2 × 3px = 72px (CONTROLS_W em visualizer.rs). */
+.ctl {
+  flex: none;
+  display: flex;
+  gap: 3px;
+}
+.ctl button {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--cream);
+  cursor: pointer;
+}
+.ctl button:hover {
+  background: rgba(255, 240, 210, 0.16);
+}
+.ctl button:active {
+  transform: scale(0.9);
+}
+.ctl svg {
+  width: 13px;
+  height: 13px;
+  fill: currentColor;
+}
+.ctl #btn-play {
+  color: var(--amber);
+}
+.ctl .i-play,
+body:not([data-status="playing"]) .ctl .i-pause {
+  display: none;
+}
+body:not([data-status="playing"]) .ctl .i-play {
+  display: block;
+}
 canvas {
   flex: none;
   display: block;
@@ -84,6 +125,55 @@ canvas {
   flex: 1;
   width: 100%;
   height: 100%;
+}
+/* Fundo: translúcido ou nenhum (aí o texto ganha sombra para continuar legível). */
+.w[data-bg="glass"] {
+  background: rgba(14, 10, 7, 0.38);
+}
+.w[data-bg="none"] {
+  background: none;
+  box-shadow: none;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+/* Botões antes do nome (depois da capa). */
+.w[data-controls-left] .cover {
+  order: -2;
+}
+.w[data-controls-left] .ctl {
+  order: -1;
+}
+/* Clicar na capa ou no nome abre o popup. */
+.w[data-click] .cover,
+.w[data-click] .txt {
+  cursor: pointer;
+}
+/* Pausado: duas barrinhas sobre a capa. */
+body[data-status="paused"] .w[data-pause-overlay] .cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    linear-gradient(90deg, #fff 0 3px, transparent 3px 6px, #fff 6px 9px) center / 9px 10px no-repeat,
+    rgba(0, 0, 0, 0.55);
+}
+/* Fio de progresso no pé. */
+.prog {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 1px;
+  height: 2px;
+  border-radius: 1px;
+  background: rgba(255, 240, 210, 0.14);
+  overflow: hidden;
+}
+.prog i {
+  display: block;
+  height: 100%;
+  background: var(--amber);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
 }
 [hidden] {
   display: none !important;

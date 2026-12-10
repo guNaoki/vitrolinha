@@ -231,6 +231,12 @@ pub fn toggle_ignored(app: &AppHandle, id: &str) {
     }
 }
 
+/// Identificador do app da mídia que está sendo mostrada agora.
+pub fn current_source(app: &AppHandle) -> Option<String> {
+    let now = app.state::<SharedState>().now.lock().unwrap().clone()?;
+    Some(now.source_app).filter(|s| !s.is_empty())
+}
+
 /// Nome legível a partir do AUMID ("music.youtube.com-XXXX!App" → "YouTube Music").
 pub fn friendly_name(aumid: &str) -> String {
     let lower = aumid.to_lowercase();

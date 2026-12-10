@@ -1,6 +1,8 @@
-// Controle de volume do painel (volume do sistema). Sem timers próprios: o painel
-// chama `refresh()` quando está visível e a cada poucos segundos (ver panel.ts).
-import { getVolume, setVolume, toggleMute, type Volume } from "./ipc";
+// Controle de volume do painel: o do app de música (ou o do computador, se a opção está desligada ou
+// o app não está com o som aberto). Sem timers próprios: o painel chama `refresh()` quando está
+// visível e a cada poucos segundos (ver panel.ts).
+import { t } from "./i18n";
+import { getPlayerVolume, setPlayerVolume, togglePlayerMute, type PlayerVolume } from "./ipc";
 
 const WHEEL_STEP = 0.02;
 
@@ -31,18 +33,28 @@ export class VolumeControl {
       },
       { passive: false },
     );
-    muteButton.addEventListener("click", () => void toggleMute().then((v) => this.apply(v)).catch(() => {}));
+    muteButton.addEventListener("click", () => void togglePlayerMute().then((v) => this.apply(v)).catch(() => {}));
   }
 
   /** Lê o volume atual (ignora enquanto o usuário arrasta, para não brigar com ele). */
   refresh() {
     if (this.dragging || this.sending) return;
-    void getVolume().then((v) => this.apply(v)).catch(() => {});
+    void getPlayerVolume().then((v) => this.apply(v)).catch(() => {});
   }
 
-  private apply(v: Volume | null) {
+  private apply(v: PlayerVolume | null) {
     this.root.hidden = v === null; // sem dispositivo de saída: some
-    if (v && !this.dragging) this.paint(v.level, v.muted);
+    if (!v) return;
+    this.name(v.app);
+    if (!this.dragging) this.paint(v.level, v.muted);
+  }
+
+  /** Diz de quem é o volume: aparece embaixo do controle ao passar o mouse. */
+  private name(app: string | null) {
+    const text = app ?? t("Computador");
+    const label = this.root.querySelector<HTMLElement>(".vol-app");
+    if (label && label.textContent !== text) label.textContent = text;
+    this.slider.setAttribute("aria-label", `${t("Volume")}: ${text}`);
   }
 
   private paint(level: number, muted: boolean) {
@@ -65,7 +77,7 @@ export class VolumeControl {
         this.sending = false;
         return;
       }
-      void setVolume(value)
+      void setPlayerVolume(value)
         .catch(() => null)
         .then(loop);
     };

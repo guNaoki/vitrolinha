@@ -63,6 +63,19 @@ export const getVolume = () => invoke<Volume | null>("get_volume");
 export const setVolume = (level: number) => invoke<Volume | null>("set_volume", { level });
 export const toggleMute = () => invoke<Volume | null>("toggle_mute");
 
+/** Volume de cada app (mixer). `name` vazio = sons do sistema. */
+export type AppVolume = { id: string; name: string; level: number; muted: boolean; active: boolean; music: boolean };
+/** O volume da vitrola e do widget: o do app de música (`app` = nome dele) ou o do computador (`null`). */
+export type PlayerVolume = Volume & { app: string | null };
+export const getPlayerVolume = () => invoke<PlayerVolume | null>("get_player_volume");
+export const setPlayerVolume = (level: number) => invoke<PlayerVolume | null>("set_player_volume", { level });
+export const togglePlayerMute = () => invoke<PlayerVolume | null>("toggle_player_mute");
+export const getMixer = () => invoke<AppVolume[]>("get_mixer");
+export const setAppVolume = (id: string, level: number) => invoke<void>("set_app_volume", { id, level });
+export const toggleAppMute = (id: string) => invoke<void>("toggle_app_mute", { id });
+/** Abre ou fecha o mixer (a janela muda de altura). */
+export const volumeExpand = (expanded: boolean) => invoke<void>("volume_expand", { expanded });
+
 /** Call de voz do Discord (espelha `Voice` em discord.rs). */
 export type VoiceMember = {
   id: string;
@@ -99,7 +112,7 @@ export const onVinyl = (cb: (v: Vinyl) => void): Promise<UnlistenFn> =>
   listen<Vinyl>("vinyl", (e) => cb(e.payload));
 
 /** O popup mostra a faixa ou o aviso de uma tecla de trava (o Rust avisa antes de abrir a janela). */
-export type PopupKind = { kind: "media" | "lock"; key?: "caps" | "num" | "scroll"; on?: boolean; h: string; v: string };
+export type PopupKind = { kind: "media" | "lock" | "volume"; expanded?: boolean; style: "compact" | "large"; key?: "caps" | "num" | "scroll"; on?: boolean; accent?: string; h: string; v: string };
 export const onPopupKind = (cb: (k: PopupKind) => void): Promise<UnlistenFn> =>
   listen<PopupKind>("popup-kind", (e) => cb(e.payload));
 
@@ -108,7 +121,11 @@ export const onViz = (cb: (bands: number[]) => void): Promise<UnlistenFn> =>
   listen<number[]>("viz", (e) => cb(e.payload));
 
 /** Estilo do widget da barra de tarefas (o que ele mostra); o Rust avisa a cada mudança no menu. */
-export type VizStyle = { bars: boolean; cover: boolean; text: "off" | "title" | "both"; size: "compact" | "normal" | "wide"; scroll: boolean };
+export type VizStyle = { bars: boolean; cover: boolean; text: "off" | "title" | "both"; size: "compact" | "normal" | "wide"; scroll: boolean; controls: boolean;
+  controlsLeft: boolean; click: boolean; wheel: boolean; centered: boolean; pauseOverlay: boolean; progress: boolean; hidePaused: boolean;
+  background: "solid" | "glass" | "none"; barCount: "8" | "16" | "24"; sensitivity: "low" | "normal" | "high" };
+/** Clique no widget: mostra o popup da faixa. */
+export const showPopup = () => invoke<void>("show_popup");
 export const getVizStyle = () => invoke<VizStyle>("get_viz_style");
 export const onVizStyle = (cb: (s: VizStyle) => void): Promise<UnlistenFn> =>
   listen<VizStyle>("viz-style", (e) => cb(e.payload));

@@ -24,6 +24,7 @@ webview2-com = "0.39" # memória baixa no WebView2 escondido (windows.rs); mesma
 windows = { version = "0.62", features = [
   "Foundation",
   "Foundation_Collections",
+  "UI_ViewManagement", # cor de destaque do Windows (aviso das teclas)
   "Graphics_Imaging",
   "Media_Control",
   "Storage_Streams",
@@ -40,6 +41,10 @@ windows = { version = "0.62", features = [
   "Win32_System_Com_StructuredStorage",
   "Win32_System_WinRT",
   "Win32_UI_Shell", # SHQueryUserNotificationState (suprimir o popup em tela cheia)
+  "Win32_Storage_FileSystem", # nome amigável de cada app no mixer de volume (mixer.rs)
+  "Win32_Storage_EnhancedStorage", # qual janela é do app de música (mixer.rs)
+  "Win32_UI_Shell_PropertiesSystem",
+  "Win32_Graphics_Gdi", # tamanho do monitor, para conferir se há mesmo uma tela cheia (fullscreen.rs)
   "Win32_UI_WindowsAndMessaging", # gancho do aviso das teclas de trava (lockkeys.rs)
   "Win32_UI_Input_KeyboardAndMouse",
   "Win32_System_Threading",

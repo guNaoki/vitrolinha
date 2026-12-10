@@ -27,11 +27,76 @@ const ID_LOCKKEYS: &str = "lockkeys";
 const ID_SETTINGS: &str = "settings";
 const ID_VIZ: &str = "viz";
 const PREFIX_VIZ_POS: &str = "viz-pos:";
-const ID_VIZ_BARS: &str = "viz-bars";
-const ID_VIZ_COVER: &str = "viz-cover";
-const ID_VIZ_SCROLL: &str = "viz-scroll";
-const PREFIX_VIZ_TEXT: &str = "viz-text:";
-const PREFIX_VIZ_SIZE: &str = "viz-size:";
+const PREFIX_VIZ_MONITOR: &str = "viz-monitor:";
+const ID_HIDE_FULLSCREEN: &str = "hide-fullscreen";
+const ID_HIDE_TRAY: &str = "hide-tray";
+const ID_VOLUME_FLYOUT: &str = "volume-flyout";
+const ID_MUSIC_VOLUME: &str = "music-volume";
+/// Interruptores do widget: (id no menu, chave nas configurações, texto).
+const VIZ_FLAGS: [(&str, &str, &str); 11] = [
+    ("viz-controls", "vizControls", "Botões de controle"),
+    ("viz-controls-left", "vizControlsLeft", "Botões antes do nome"),
+    ("viz-click", "vizClick", "Clicar no widget abre o popup"),
+    ("viz-wheel", "vizWheel", "Rolar o mouse muda o volume"),
+    ("viz-cover", "vizCover", "Capa do disco"),
+    ("viz-pause-overlay", "vizPauseOverlay", "Sinal de pausa sobre a capa"),
+    ("viz-progress", "vizProgress", "Linha de progresso"),
+    ("viz-bars", "vizBars", "Barrinhas do som"),
+    ("viz-centered", "vizCentered", "Barrinhas centralizadas"),
+    ("viz-scroll", "vizScroll", "Rolar o texto que não cabe"),
+    ("viz-hide-paused", "vizHidePaused", "Esconder quando pausado"),
+];
+/// Escolhas do widget: (grupo, chave, título, [(valor, texto)]). O id de cada opção é "grupo:valor".
+type Choices = (&'static str, &'static str, &'static str, &'static [(&'static str, &'static str)]);
+const VIZ_CHOICES: [Choices; 6] = [
+    ("viz-text", "vizText", "Texto", &[("off", "Sem texto"), ("title", "Nome da música"), ("both", "Nome da música e artista")]),
+    ("viz-size", "vizSize", "Largura do texto", &[("compact", "Estreita"), ("normal", "Normal"), ("wide", "Larga")]),
+    ("viz-bg", "vizBackground", "Fundo", &[("solid", "Escuro"), ("glass", "Translúcido"), ("none", "Sem fundo")]),
+    ("viz-count", "vizBarCount", "Quantidade de barrinhas", &[("8", "Poucas"), ("16", "Médias"), ("24", "Muitas")]),
+    ("viz-sens", "vizSensitivity", "Sensibilidade das barrinhas", &[("low", "Baixa"), ("normal", "Média"), ("high", "Alta")]),
+    ("viz-offset", "vizOffset", "Distância da borda", &[("0", "Junto"), ("32", "32 px"), ("96", "96 px"), ("192", "192 px")]),
+];
+
+fn viz_flag(style: &settings::VizStyle, key: &str) -> bool {
+    match key {
+        "vizControls" => style.controls,
+        "vizControlsLeft" => style.controls_left,
+        "vizClick" => style.click,
+        "vizWheel" => style.wheel,
+        "vizCover" => style.cover,
+        "vizPauseOverlay" => style.pause_overlay,
+        "vizProgress" => style.progress,
+        "vizBars" => style.bars,
+        "vizCentered" => style.centered,
+        "vizScroll" => style.scroll,
+        _ => style.hide_paused,
+    }
+}
+
+fn viz_value<'a>(style: &'a settings::VizStyle, key: &str) -> &'a str {
+    match key {
+        "vizText" => &style.text,
+        "vizSize" => &style.size,
+        "vizBackground" => &style.background,
+        "vizBarCount" => &style.bar_count,
+        "vizSensitivity" => &style.sensitivity,
+        _ => &style.offset,
+    }
+}
+
+/// "viz-bg:glass" → ("vizBackground", "glass"), se for uma das opções conhecidas.
+fn viz_choice(id: &str) -> Option<(&'static str, &'static str)> {
+    let (group, value) = id.split_once(':')?;
+    let (_, key, _, options) = VIZ_CHOICES.iter().find(|c| c.0 == group)?;
+    options.iter().find(|o| o.0 == value).map(|o| (*key, o.0))
+}
+
+fn apply_tray_visibility(app: &AppHandle) {
+    if let Some(tray) = app.tray_by_id(TRAY_ID) {
+        let _ = tray.set_visible(!settings::tray_hidden(app));
+    }
+}
+const PREFIX_POPUP_STYLE: &str = "popup-style:";
 const ID_LYRICS: &str = "lyrics";
 const ID_HD_COVER: &str = "hd-cover";
 const ID_HISTORY: &str = "history";
@@ -99,6 +164,7 @@ pub fn init(app: &AppHandle) -> tauri::Result<()> {
         builder = builder.icon(icon.clone());
     }
     builder.build(app)?;
+    apply_tray_visibility(app);
     Ok(())
 }
 
@@ -190,6 +256,12 @@ fn popup_menu(app: &AppHandle) -> tauri::Result<Submenu<tauri::Wry>> {
     menu.append(&check(app, ID_POPUP, &tr(app, "Mostrar ao trocar de faixa"), settings::popup_enabled(app))?)?;
     menu.append(&check(app, ID_POPUP_PLAY_PAUSE, &tr(app, "Mostrar também ao pausar/tocar"), settings::popup_on_play_pause(app))?)?;
     menu.append(&PredefinedMenuItem::separator(app)?)?;
+    let current_style = settings::popup_style(app);
+    let style = Submenu::with_id(app, "popup-style", tr(app, "Tamanho"), true)?;
+    for (value, label) in [("compact", "Compacto"), ("large", "Grande, com o disco")] {
+        style.append(&check(app, &format!("{PREFIX_POPUP_STYLE}{value}"), &tr(app, label), current_style == value)?)?;
+    }
+    menu.append(&style)?;
     menu.append(&position)?;
     menu.append(&duration)?;
     Ok(menu)
@@ -283,21 +355,30 @@ fn ignore_menu(app: &AppHandle) -> tauri::Result<Submenu<tauri::Wry>> {
 /// com o som, capa e o nome da música, a gosto).
 fn visualizer_menu(app: &AppHandle) -> tauri::Result<Submenu<tauri::Wry>> {
     let menu = Submenu::with_id(app, "visualizer", tr(app, "Widget na barra de tarefas"), true)?;
-    menu.append(&check(app, ID_VIZ, &tr(app, "Mostrar enquanto toca (as barrinhas usam o áudio do computador, sem gravar)"), settings::visualizer_enabled(app))?)?;
+    menu.append(&check(app, ID_VIZ, &tr(app, "Mostrar na barra de tarefas (as barrinhas usam o áudio do computador, sem gravar)"), settings::visualizer_enabled(app))?)?;
     let style = settings::viz_style(app);
-    menu.append(&check(app, ID_VIZ_BARS, &tr(app, "Barrinhas do som"), style.bars)?)?;
-    menu.append(&check(app, ID_VIZ_COVER, &tr(app, "Capa do disco"), style.cover)?)?;
-    menu.append(&check(app, ID_VIZ_SCROLL, &tr(app, "Rolar o texto que não cabe"), style.scroll)?)?;
-    let text = Submenu::with_id(app, "viz-text", tr(app, "Texto"), true)?;
-    for (value, label) in [("off", "Sem texto"), ("title", "Nome da música"), ("both", "Nome da música e artista")] {
-        text.append(&check(app, &format!("{PREFIX_VIZ_TEXT}{value}"), &tr(app, label), style.text == value)?)?;
+    for (id, key, label) in VIZ_FLAGS {
+        menu.append(&check(app, id, &tr(app, label), viz_flag(&style, key))?)?;
     }
-    menu.append(&text)?;
-    let size = Submenu::with_id(app, "viz-size", tr(app, "Largura do texto"), true)?;
-    for (value, label) in [("compact", "Estreita"), ("normal", "Normal"), ("wide", "Larga")] {
-        size.append(&check(app, &format!("{PREFIX_VIZ_SIZE}{value}"), &tr(app, label), style.size == value)?)?;
+    for (group, key, title, options) in VIZ_CHOICES {
+        let sub = Submenu::with_id(app, group, tr(app, title), true)?;
+        let current = viz_value(&style, key);
+        for (value, label) in options {
+            sub.append(&check(app, &format!("{group}:{value}"), &tr(app, label), current == *value)?)?;
+        }
+        menu.append(&sub)?;
     }
-    menu.append(&size)?;
+    // Com mais de uma barra de tarefas, dá para escolher em qual o widget fica.
+    let bars = crate::visualizer::taskbars().len();
+    if bars > 1 {
+        let screen = Submenu::with_id(app, "viz-monitor", tr(app, "Tela da barra de tarefas"), true)?;
+        let current = settings::viz_monitor(app).min(bars - 1);
+        for i in 0..bars {
+            let label = if i == 0 { tr(app, "Tela principal") } else { fmt(app, "Tela {}", &[&(i + 1).to_string()]) };
+            screen.append(&check(app, &format!("{PREFIX_VIZ_MONITOR}{i}"), &label, current == i)?)?;
+        }
+        menu.append(&screen)?;
+    }
     let pos = Submenu::with_id(app, "viz-position", tr(app, "Posição na barra"), true)?;
     let current = settings::visualizer_position(app);
     for (value, label) in [("right", "Perto da bandeja"), ("center", "No centro"), ("left", "À esquerda")] {
@@ -433,6 +514,10 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         settings::shortcuts_enabled(app),
     )?;
     let autostart = check(app, ID_AUTOSTART, &tr(app, "Iniciar com o Windows"), app.autolaunch().is_enabled().unwrap_or(false))?;
+    let volume_flyout = check(app, ID_VOLUME_FLYOUT, &tr(app, "Painel de volume com mixer (no lugar do aviso do Windows)"), settings::volume_flyout(app))?;
+    let music_volume = check(app, ID_MUSIC_VOLUME, &tr(app, "Volume da vitrola muda só o app de música"), settings::music_volume(app))?;
+    let hide_fullscreen = check(app, ID_HIDE_FULLSCREEN, &tr(app, "Esconder popup e widget em tela cheia"), settings::hide_in_fullscreen(app))?;
+    let hide_tray = check(app, ID_HIDE_TRAY, &tr(app, "Ocultar o ícone da bandeja (abra a Vitrolinha de novo para ver o painel)"), settings::tray_hidden(app))?;
     let settings_item = MenuItem::with_id(app, ID_SETTINGS, tr(app, "Configurações…"), true, None::<&str>)?;
     let logs = MenuItem::with_id(app, ID_LOGS, tr(app, "Abrir a pasta de logs (para relatar um problema)"), true, None::<&str>)?;
     let quit = MenuItem::with_id(app, ID_QUIT, tr(app, "Sair"), true, None::<&str>)?;
@@ -445,6 +530,8 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
             &ignore_menu(app)?,
             &popup_menu(app)?,
             &lock_keys,
+            &volume_flyout,
+            &music_volume,
             &visualizer_menu(app)?,
             &panel_menu(app)?,
             &fx_menu(app)?,
@@ -459,6 +546,8 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
             &overlay,
             &shortcuts,
             &autostart,
+            &hide_fullscreen,
+            &hide_tray,
             &language_menu(app)?,
             &PredefinedMenuItem::separator(app)?,
             &logs,
@@ -478,14 +567,25 @@ fn on_menu(app: &AppHandle, id: &str) {
             settings::set_visualizer_enabled(app, !settings::visualizer_enabled(app));
             crate::visualizer::reload(app); // liga ou desliga na hora
         }
-        ID_VIZ_BARS | ID_VIZ_COVER | ID_VIZ_SCROLL => {
-            let (key, now) = match id {
-                ID_VIZ_BARS => ("vizBars", settings::viz_style(app).bars),
-                ID_VIZ_COVER => ("vizCover", settings::viz_style(app).cover),
-                _ => ("vizScroll", settings::viz_style(app).scroll),
-            };
-            settings::set_viz_flag(app, key, !now);
-            crate::visualizer::apply_style(app);
+        ID_VOLUME_FLYOUT => {
+            settings::set_volume_flyout(app, !settings::volume_flyout(app));
+            crate::lockkeys::apply(app); // o gancho passa a (ou deixa de) cuidar das teclas de volume
+            crate::popup::trigger_volume(app, Some(false)); // mostra como ficou, se ligou
+        }
+        ID_MUSIC_VOLUME => settings::set_music_volume(app, !settings::music_volume(app)),
+        ID_HIDE_FULLSCREEN => {
+            settings::set_hide_in_fullscreen(app, !settings::hide_in_fullscreen(app));
+            crate::lockkeys::apply(app); // o gancho usa esta opção para as teclas de volume
+        }
+        ID_HIDE_TRAY => {
+            settings::set_tray_hidden(app, !settings::tray_hidden(app));
+            apply_tray_visibility(app);
+        }
+        _ if VIZ_FLAGS.iter().any(|f| f.0 == id) => {
+            if let Some((_, key, _)) = VIZ_FLAGS.iter().find(|f| f.0 == id) {
+                settings::set_viz_flag(app, key, !viz_flag(&settings::viz_style(app), key));
+                crate::visualizer::apply_style(app);
+            }
         }
         ID_LOCKKEYS => {
             settings::set_lock_keys_enabled(app, !settings::lock_keys_enabled(app));
@@ -546,16 +646,19 @@ fn on_menu(app: &AppHandle, id: &str) {
                 i18n::set_language(app, choice);
             } else if let Some(pos) = id.strip_prefix(PREFIX_VIZ_POS).filter(|p| settings::VIZ_POSITIONS.contains(p)) {
                 settings::set_visualizer_position(app, pos);
-            } else if let Some(text) = id.strip_prefix(PREFIX_VIZ_TEXT).filter(|t| settings::VIZ_TEXTS.contains(t)) {
-                settings::set_viz_text(app, text);
+            } else if let Some((key, value)) = viz_choice(id) {
+                settings::set_viz_value(app, key, value);
                 crate::visualizer::apply_style(app);
-            } else if let Some(size) = id.strip_prefix(PREFIX_VIZ_SIZE).filter(|s| settings::VIZ_SIZES.contains(s)) {
-                settings::set_viz_size(app, size);
+            } else if let Some(index) = id.strip_prefix(PREFIX_VIZ_MONITOR).and_then(|v| v.parse().ok()) {
+                settings::set_viz_monitor(app, index);
                 crate::visualizer::apply_style(app);
             } else if let Some(app_id) = id.strip_prefix(PREFIX_IGNORE) {
                 media::toggle_ignored(app, app_id);
             } else if let Some(choice) = id.strip_prefix(PREFIX_ACCENT) {
                 set_accent(app, choice);
+            } else if let Some(style) = id.strip_prefix(PREFIX_POPUP_STYLE).filter(|s| settings::POPUP_STYLES.contains(s)) {
+                settings::set_popup_style(app, style);
+                crate::popup::trigger(app); // mostra na hora como ficou
             } else if let Some(pos) = id.strip_prefix(PREFIX_POSITION) {
                 settings::set_popup_position(app, pos);
             } else if let Some(ms) = id.strip_prefix(PREFIX_DURATION).and_then(|v| v.parse().ok()) {

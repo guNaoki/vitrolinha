@@ -4,6 +4,7 @@ import { armAngle, POPUP_ARM, setArm } from "./lib/arm";
 import { setCover } from "./lib/disc";
 import { initDiskFx } from "./lib/fx";
 import { initI18n, t } from "./lib/i18n";
+import { initMixer } from "./lib/mixer-ui";
 import { initVinyl } from "./lib/vinyl";
 import { cycleRepeat, getState, next, onNowPlaying, onPopupKind, onPopupLeave, onPopupVisible, previous, toggleShuffle, togglePlayPause } from "./lib/ipc";
 import { formatTime, livePositionMs, type NowPlaying } from "./lib/state";
@@ -22,6 +23,12 @@ const el = {
   play: $("btn-play"),
   shuffle: $("btn-shuffle") as HTMLButtonElement,
   repeat: $("btn-repeat") as HTMLButtonElement,
+  // popup compacto
+  cCover: $("c-cover"),
+  cTitle: $("c-title"),
+  cArtist: $("c-artist"),
+  cBar: $("c-bar"),
+  cPlay: $("c-play"),
 };
 
 let current: NowPlaying | null = null;
@@ -32,10 +39,13 @@ function renderProgress() {
   const s = current;
   const has = !!s && s.durationMs > 0;
   el.row.hidden = !has; // sem duração → barra e tempo escondidos
+  el.cBar.parentElement!.hidden = !has;
   if (!s || !has) return;
   const pos = livePositionMs(s);
   el.time.textContent = `${formatTime(pos)} / ${formatTime(s.durationMs)}`;
-  el.bar.style.transform = `scaleX(${Math.min(1, pos / s.durationMs).toFixed(4)})`;
+  const scale = `scaleX(${Math.min(1, pos / s.durationMs).toFixed(4)})`;
+  el.bar.style.transform = scale;
+  el.cBar.style.transform = scale;
 }
 
 function renderArm(sweep: boolean) {
@@ -72,8 +82,13 @@ function render(s: NowPlaying) {
   document.body.dataset.status = s.status;
   el.title.textContent = s.title || "—";
   el.artist.textContent = s.artist;
-  el.play.setAttribute("aria-label", t(s.status === "playing" ? "Pausar" : "Tocar"));
+  const playLabel = t(s.status === "playing" ? "Pausar" : "Tocar");
+  el.play.setAttribute("aria-label", playLabel);
+  el.cPlay.setAttribute("aria-label", playLabel);
+  el.cTitle.textContent = s.title || "—";
+  el.cArtist.textContent = s.artist;
   setCover(el.cover, s.artworkPath);
+  setCover(el.cCover, s.artworkPath);
   applyAccent(s.accentColor);
   el.shuffle.hidden = !s.canShuffle;
   el.shuffle.setAttribute("aria-pressed", String(s.shuffle));
@@ -85,9 +100,12 @@ function render(s: NowPlaying) {
   syncTimer();
 }
 
+const mixer = initMixer();
+
 /** O Rust mostrou (true) ou vai esconder (false) a janela. */
 function setVisible(v: boolean) {
   visible = v;
+  mixer.watch(v && document.body.dataset.kind === "volume");
   document.body.toggleAttribute("data-hidden", !v);
   if (v) {
     // Reinicia a animação de entrada (também se o popup foi renovado no meio da saída).
@@ -103,19 +121,24 @@ function setVisible(v: boolean) {
 }
 
 const LOCK_NAMES = { caps: "Caps Lock", num: "Num Lock", scroll: "Scroll Lock" } as const;
-const LOCK_LETTERS = { caps: "A", num: "1", scroll: "↓" } as const;
 
 /** O Rust diz o que desenhar: a faixa ou o aviso de uma tecla de trava (e em que canto fica). */
 void onPopupKind((k) => {
   const body = document.body;
   body.dataset.kind = k.kind;
+  body.dataset.style = k.style;
   body.dataset.h = k.h;
   body.dataset.v = k.v;
+  if (k.kind === "volume") mixer.show(!!k.expanded, k.accent);
+  mixer.watch(visible && k.kind === "volume");
   if (k.kind === "lock" && k.key) {
-    $("lock-name").textContent = LOCK_NAMES[k.key];
-    $("lock-state").textContent = t(k.on ? "ligado" : "desligado");
-    $("lock-cap").dataset.letter = LOCK_LETTERS[k.key];
-    $("lock-cap").toggleAttribute("data-on", !!k.on);
+    const card = $("lockcard");
+    $("lock-text").textContent = `${LOCK_NAMES[k.key]} ${t(k.on ? "Ativado" : "Desativado")}`;
+    if (k.accent) card.style.setProperty("--sys", k.accent);
+    card.classList.remove("bump");
+    void card.offsetWidth; // reinicia o pulinho do cadeado a cada toque
+    card.classList.add("bump");
+    card.toggleAttribute("data-on", !!k.on);
   }
 });
 
@@ -137,3 +160,6 @@ $("btn-prev").addEventListener("click", run(previous));
 $("btn-next").addEventListener("click", run(next));
 el.shuffle.addEventListener("click", run(toggleShuffle));
 el.repeat.addEventListener("click", run(cycleRepeat));
+el.cPlay.addEventListener("click", run(togglePlayPause));
+$("c-prev").addEventListener("click", run(previous));
+$("c-next").addEventListener("click", run(next));

@@ -618,14 +618,33 @@ body[data-hidden] .chrome {
   display: none;
 }
 
-/* ---------- Volume (do sistema) ---------- */
+/* ---------- Volume (da música ou do computador) ---------- */
 /* Na barra de cima, ao lado dos botões: pequeno e discreto como eles (o grande, junto dos controles
    de tocar, parecia a barra de progresso). Roda do mouse sobre ele também ajusta. */
 .chrome .volume {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 4px;
   margin-left: 14px;
+}
+/* De quem é o volume: só com o mouse na barra. */
+.chrome .vol-app {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 2px;
+  font-size: 11px;
+  white-space: nowrap;
+  color: var(--cream);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+.chrome .volume:hover .vol-app,
+.chrome .volume:focus-within .vol-app {
+  opacity: 0.85;
 }
 .chrome .volume[hidden] {
   display: none;

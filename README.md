@@ -27,9 +27,10 @@ Tauri 2 (Rust) + TypeScript/CSS puro + Vite.
 - **"Ouvindo agora" no perfil do Discord** (opcional) e **overlay para OBS** (opcional)
 - **Aleatório e repetir** no popup e no painel, quando o player oferece
 - **Ignorar apps**: escolha quais players a Vitrolinha nunca deve mostrar
-- **Visualizador na barra de tarefas** (opcional): barras que dançam com o som, ao lado da bandeja, na cor do disco
+- **Widget na barra de tarefas** (opcional): nome da música, capa, botões e barras que dançam com o som, na cor do disco; a rodinha do mouse muda o volume
+- **Painel de volume com mixer por app** (opcional), no lugar do aviso do Windows
 - **Aviso de Caps, Num e Scroll Lock** (opcional, desligado por padrão)
-- Volume do sistema (pequeno, na barra de cima), filtro de fonte de mídia (ex.: só YouTube Music), atalhos globais
+- Volume só do app de música (na barra de cima), filtro de fonte de mídia (ex.: só YouTube Music), atalhos globais
 - Interface em **português e inglês** (segue o idioma do Windows ou escolha no menu)
 - Opções organizadas por função, numa **janela de configurações** própria (botão de três linhas do painel, ou bandeja → Configurações…) e no menu da bandeja; a gaveta da lua, no painel, deixa à mão o timer para dormir e a fonte de mídia
 
@@ -139,8 +140,8 @@ e só vão para onde você os colar.
 
 O visualizador (desligado por padrão) escuta o áudio que sai do seu PC só para desenhar as barras: a
 captura é analisada na hora, em memória, e nada é gravado nem enviado. O aviso das teclas de trava
-(desligado por padrão) instala um gancho de teclado do Windows que olha apenas Caps, Num e Scroll
-Lock; o que você digita não é lido nem guardado.
+e o painel de volume (os dois desligados por padrão) instalam um gancho de teclado do Windows que
+olha apenas Caps, Num e Scroll Lock e as teclas de volume; o que você digita não é lido nem guardado.
 
 A call do Discord (desligada por padrão) conversa só com o app do Discord no próprio
 computador. Na rede: a troca do código de autorização por token (discord.com) e as fotos de

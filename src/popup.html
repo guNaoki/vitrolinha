@@ -8,10 +8,32 @@
     <link rel="stylesheet" href="./themes/c2/popup.css" />
   </head>
   <!-- data-state: idle (invisível) → in → out. data-hidden: janela escondida (tudo pausado). -->
-  <body data-status="stopped" data-state="idle" data-hidden>
-    <!-- Card 616×120; a janela tem 30px de margem para a sombra. -->
+  <body data-status="stopped" data-state="idle" data-style="compact" data-hidden>
     <div class="stage">
-    <div class="card" id="card" role="status" aria-live="polite">
+    <!-- Compacto (padrão): barra 356×72 com o disquinho, o nome e os três botões. -->
+    <div class="card compact" role="status" aria-live="polite">
+      <div class="c-disc" aria-hidden="true"><div class="c-cover" id="c-cover"></div><i></i></div>
+      <div class="c-text">
+        <strong id="c-title">—</strong>
+        <span id="c-artist"></span>
+      </div>
+      <div class="c-controls">
+        <button type="button" class="c-btn" id="c-prev" aria-label="Faixa anterior">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9.5 12z" /></svg>
+        </button>
+        <button type="button" class="c-btn c-play" id="c-play" aria-label="Pausar">
+          <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /></svg>
+          <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+        </button>
+        <button type="button" class="c-btn" id="c-next" aria-label="Próxima faixa">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l10.5-7z" /></svg>
+        </button>
+      </div>
+      <div class="c-bar" aria-hidden="true"><i id="c-bar"></i></div>
+    </div>
+
+    <!-- Grande: card 616×120; a janela tem 30px de margem para a sombra. -->
+    <div class="card large" id="card" role="status" aria-live="polite">
       <!-- Disco de 300px, cortado no canto esquerdo (centro em 40,60) -->
       <div class="disc" aria-hidden="true">
         <div class="disc-spin">
@@ -89,13 +111,33 @@
       </div>
     </div>
 
-    <!-- Aviso de tecla de trava (Caps/Num/Scroll Lock): no lugar do card da faixa -->
+    <!-- Aviso de tecla de trava (Caps/Num/Scroll Lock): cadeado, texto e um risco na cor do Windows -->
     <div class="lockcard" id="lockcard" role="status" aria-live="polite">
-      <div class="lock-cap" id="lock-cap" aria-hidden="true"><i></i></div>
-      <div class="lock-text">
-        <strong id="lock-name">Caps Lock</strong>
-        <span id="lock-state">desligado</span>
+      <svg class="lk-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <g class="lk-hop"><path class="lk-shackle" d="M8 11V7.5a4 4 0 0 1 8 0V11" /></g>
+        <path fill-rule="evenodd" d="M7.5 10h9a2.5 2.5 0 0 1 2.5 2.5v6a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 5 18.500v-6A2.500 2.500 0 0 1 7.5 10zm4.500 4a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3z" />
+      </svg>
+      <span id="lock-text">Caps Lock</span>
+      <i class="lk-bar" aria-hidden="true"></i>
+    </div>
+
+    <!-- Volume do sistema; a seta abre o volume de cada app (mixer) -->
+    <div class="volcard" id="volcard">
+      <div class="vl-main">
+        <button type="button" class="vl-btn" id="vl-mute" aria-label="Silenciar">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9.5h3.5L12 6v12l-4.500-3.500H4z" />
+            <path class="vl-waves" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11" />
+            <path class="vl-off" d="M15.500 9.500l5 5M20.500 9.500l-5 5" />
+          </svg>
+        </button>
+        <input type="range" id="vl-level" min="0" max="100" step="1" value="50" aria-label="Volume" />
+        <output id="vl-pct">50</output>
+        <button type="button" class="vl-btn" id="vl-expand" aria-label="Mostrar o volume de cada app" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="vl-chevron" d="M7 14l5-5 5 5" /></svg>
+        </button>
       </div>
+      <ul class="vl-apps" id="vl-apps" hidden></ul>
     </div>
     </div>
     <script type="module" src="./popup.ts"></script>

@@ -323,35 +323,117 @@ pub struct VizStyle {
     /// "compact" | "normal" | "wide"
     pub size: String,
     pub scroll: bool,
+    /// Botões anterior / tocar / próxima.
+    pub controls: bool,
+    /// Botões antes do nome da música.
+    pub controls_left: bool,
+    /// Clicar na capa ou no nome abre o popup.
+    pub click: bool,
+    /// A rodinha do mouse sobre o widget muda o volume.
+    pub wheel: bool,
+    /// Barrinhas crescendo a partir do meio.
+    pub centered: bool,
+    pub pause_overlay: bool,
+    /// Fio de progresso no pé do widget.
+    pub progress: bool,
+    pub hide_paused: bool,
+    /// "solid" | "glass" | "none"
+    pub background: String,
+    /// "8" | "16" | "24"
+    pub bar_count: String,
+    /// "low" | "normal" | "high"
+    pub sensitivity: String,
+    pub offset: String,
+}
+
+impl VizStyle {
+    /// O widget recebe o mouse? Sem nenhuma função de clique, os cliques passam para a barra de tarefas.
+    pub fn interactive(&self) -> bool {
+        self.controls || self.click || self.wheel
+    }
 }
 pub const VIZ_TEXTS: [&str; 3] = ["off", "title", "both"];
 pub const VIZ_SIZES: [&str; 3] = ["compact", "normal", "wide"];
+pub const VIZ_BACKGROUNDS: [&str; 3] = ["solid", "glass", "none"];
+pub const VIZ_BAR_COUNTS: [&str; 3] = ["8", "16", "24"];
+pub const VIZ_SENSITIVITIES: [&str; 3] = ["low", "normal", "high"];
+/// Distância extra da borda (ou da bandeja), em px.
+pub const VIZ_OFFSETS: [&str; 4] = ["0", "32", "96", "192"];
 pub fn viz_style(app: &AppHandle) -> VizStyle {
     let pick = |key: &str, allowed: &[&str], default: &str| {
         get::<String>(app, key).filter(|v| allowed.contains(&v.as_str())).unwrap_or_else(|| default.into())
     };
+    let flag = |key: &str, default: bool| get(app, key).unwrap_or(default);
     let mut style = VizStyle {
-        bars: get(app, "vizBars").unwrap_or(true),
-        cover: get(app, "vizCover").unwrap_or(false),
+        bars: flag("vizBars", true),
+        cover: flag("vizCover", false),
         text: pick("vizText", &VIZ_TEXTS, "off"),
         size: pick("vizSize", &VIZ_SIZES, "normal"),
-        scroll: get(app, "vizScroll").unwrap_or(true),
+        scroll: flag("vizScroll", true),
+        controls: flag("vizControls", true),
+        controls_left: flag("vizControlsLeft", false),
+        click: flag("vizClick", true),
+        wheel: flag("vizWheel", true),
+        centered: flag("vizCentered", false),
+        pause_overlay: flag("vizPauseOverlay", true),
+        progress: flag("vizProgress", true),
+        hide_paused: flag("vizHidePaused", false),
+        background: pick("vizBackground", &VIZ_BACKGROUNDS, "solid"),
+        bar_count: pick("vizBarCount", &VIZ_BAR_COUNTS, "24"),
+        sensitivity: pick("vizSensitivity", &VIZ_SENSITIVITIES, "normal"),
+        offset: pick("vizOffset", &VIZ_OFFSETS, "0"),
     };
     // Tudo desligado não mostraria nada: volta para as barrinhas.
-    if !style.bars && !style.cover && style.text == "off" {
+    if !style.bars && !style.cover && !style.controls && style.text == "off" {
         style.bars = true;
     }
     style
 }
-/// `key`: "vizBars", "vizCover" ou "vizScroll".
+/// Interruptores e escolhas do widget (as chaves "viz…").
 pub fn set_viz_flag(app: &AppHandle, key: &str, on: bool) {
     set(app, key, json!(on));
 }
-pub fn set_viz_text(app: &AppHandle, text: &str) {
-    set(app, "vizText", json!(text));
+pub fn set_viz_value(app: &AppHandle, key: &str, value: &str) {
+    set(app, key, json!(value));
 }
-pub fn set_viz_size(app: &AppHandle, size: &str) {
-    set(app, "vizSize", json!(size));
+/// Em qual barra de tarefas o widget fica: 0 = a principal, 1 em diante = as das outras telas.
+pub fn viz_monitor(app: &AppHandle) -> usize {
+    get::<u64>(app, "vizMonitor").unwrap_or(0) as usize
+}
+pub fn set_viz_monitor(app: &AppHandle, index: usize) {
+    set(app, "vizMonitor", json!(index));
+}
+
+/// Painel de volume próprio no lugar do aviso do Windows (padrão: não, porque troca algo do sistema).
+pub fn volume_flyout(app: &AppHandle) -> bool {
+    get(app, "volumeFlyout").unwrap_or(false)
+}
+pub fn set_volume_flyout(app: &AppHandle, on: bool) {
+    set(app, "volumeFlyout", json!(on));
+}
+
+/// O volume da vitrola e do widget mexe só no app que está tocando? (padrão: sim)
+pub fn music_volume(app: &AppHandle) -> bool {
+    get(app, "musicVolume").unwrap_or(true)
+}
+pub fn set_music_volume(app: &AppHandle, on: bool) {
+    set(app, "musicVolume", json!(on));
+}
+
+/// Popup, aviso das teclas e widget somem com um jogo ou vídeo em tela cheia? (padrão: sim)
+pub fn hide_in_fullscreen(app: &AppHandle) -> bool {
+    get(app, "hideInFullscreen").unwrap_or(true)
+}
+pub fn set_hide_in_fullscreen(app: &AppHandle, on: bool) {
+    set(app, "hideInFullscreen", json!(on));
+}
+
+/// Ícone da bandeja escondido? Abrir o app de novo mostra o painel, e dele se chega às configurações.
+pub fn tray_hidden(app: &AppHandle) -> bool {
+    get(app, "hideTrayIcon").unwrap_or(false)
+}
+pub fn set_tray_hidden(app: &AppHandle, on: bool) {
+    set(app, "hideTrayIcon", json!(on));
 }
 
 /// Aviso das teclas Caps/Num/Scroll Lock no popup (padrão: sim).
@@ -378,6 +460,15 @@ pub fn popup_duration_ms(app: &AppHandle) -> u64 {
 /// "bottom-center" (padrão), "top-left", "bottom-right"… Escolhida pelo menu da bandeja.
 pub fn popup_position(app: &AppHandle) -> String {
     get(app, "popupPosition").unwrap_or_else(|| "bottom-center".to_string())
+}
+
+/// Desenho do popup: "compact" (barra pequena, padrão) ou "large" (o card com o disco e o braço).
+pub const POPUP_STYLES: [&str; 2] = ["compact", "large"];
+pub fn popup_style(app: &AppHandle) -> String {
+    get::<String>(app, "popupStyle").filter(|v| POPUP_STYLES.contains(&v.as_str())).unwrap_or_else(|| "compact".into())
+}
+pub fn set_popup_style(app: &AppHandle, style: &str) {
+    set(app, "popupStyle", json!(style));
 }
 
 /// Mostrar também ao dar play/pause (padrão: não).

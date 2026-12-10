@@ -621,6 +621,28 @@ body {
   font: 10px/1.15 var(--ui);
   color: var(--cream-dim);
 }
+.vp-widget[data-bg="glass"] {
+  background: rgba(14, 10, 7, 0.38);
+}
+.vp-widget[data-bg="none"] {
+  background: none;
+  box-shadow: none;
+}
+.vp-widget[data-controls-left] .vp-cover {
+  order: -2;
+}
+.vp-widget[data-controls-left] .vp-ctl {
+  order: -1;
+}
+.vp-bars[data-centered] {
+  align-items: center;
+}
+.vp-ctl {
+  flex: none;
+  font: 12px/1 var(--ui);
+  letter-spacing: 1px;
+  color: var(--cream);
+}
 .vp-bars {
   flex: none;
   display: flex;

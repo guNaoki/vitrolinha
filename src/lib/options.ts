@@ -28,12 +28,12 @@ const GROUP_ICON: Record<string, string> = { "popup-menu": "popup", "panel-menu"
 
 /** Seções por função, na ordem de uso. `ids` são os ids do menu (ver tray.rs). */
 const SECTIONS: { id: string; title: string; ids: string[] }[] = [
-  { id: "play", title: "Reprodução", ids: ["sources", "ignored", "sleep"] },
+  { id: "play", title: "Reprodução", ids: ["sources", "ignored", "music-volume", "sleep"] },
   { id: "disc", title: "Disco e som", ids: ["fx", "vinyl-rpm", "vinyl-crackle"] },
   { id: "look", title: "Visual e conteúdo", ids: ["accent", "lyrics", "hd-cover"] },
-  { id: "windows", title: "Janelas", ids: ["panel-menu", "popup-menu", "lockkeys", "visualizer"] },
+  { id: "windows", title: "Janelas", ids: ["panel-menu", "popup-menu", "lockkeys", "volume-flyout", "visualizer"] },
   { id: "links", title: "Integrações", ids: ["discord", "discord-presence", "overlay", "shortcuts"] },
-  { id: "general", title: "Geral", ids: ["autostart", "language", "shelf", "logs", "quit"] },
+  { id: "general", title: "Geral", ids: ["autostart", "hide-fullscreen", "hide-tray", "language", "shelf", "logs", "quit"] },
 ];
 
 /** "Letras sincronizadas (consulta lrclib.net)" → ["Letras sincronizadas", "consulta lrclib.net"]. */
@@ -167,7 +167,8 @@ export class OptionsKit {
     };
     const text = pick("viz-text", "off");
     const cover = flag("viz-cover");
-    const bars = flag("viz-bars") || (!cover && text === "off");
+    const controls = flag("viz-controls");
+    const bars = flag("viz-bars") || (!cover && !controls && text === "off");
     const live = flag("viz");
 
     const box = el("div", "vp");
@@ -175,7 +176,9 @@ export class OptionsKit {
     if (!live) box.dataset.off = "";
     const strip = el("div", "vp-taskbar");
     const widget = el("div", "vp-widget");
-    widget.toggleAttribute("data-bare", text === "off" && !cover);
+    widget.toggleAttribute("data-bare", text === "off" && !cover && !controls);
+    widget.dataset.bg = pick("viz-bg", "solid");
+    widget.toggleAttribute("data-controls-left", flag("viz-controls-left"));
     if (cover) widget.append(el("i", "vp-cover"));
     if (text !== "off") {
       const words = el("div", "vp-text");
@@ -184,9 +187,12 @@ export class OptionsKit {
       if (text === "both") words.append(text_("span", "", t("Artista")));
       widget.append(words);
     }
+    if (controls) widget.append(text_("span", "vp-ctl", "⏮ ⏯ ⏭"));
     if (bars) {
       const eq = el("div", "vp-bars");
-      [8, 14, 10, 17, 12, 7, 15, 9, 13, 6].forEach((h, i) => {
+      eq.toggleAttribute("data-centered", flag("viz-centered"));
+      const heights = [8, 14, 10, 17, 12, 7, 15, 9, 13, 6];
+      heights.slice(0, { "8": 5, "16": 8 }[pick("viz-count", "24")] ?? 10).forEach((h, i) => {
         const bar = el("i", "");
         bar.style.setProperty("--h", `${h}px`);
         bar.style.setProperty("--d", `${(i % 5) * 0.13}s`);
@@ -197,7 +203,7 @@ export class OptionsKit {
     const tray = el("div", "vp-tray");
     tray.append(el("i", ""), el("i", ""), el("i", ""));
     strip.append(widget, tray);
-    box.append(strip, text_("span", "vp-note", t(live ? "Assim aparece na barra de tarefas, enquanto toca" : "Desligado: nada aparece na barra de tarefas")));
+    box.append(strip, text_("span", "vp-note", t(live ? "Assim aparece na barra de tarefas" : "Desligado: nada aparece na barra de tarefas")));
     return box;
   }
 
